@@ -42,7 +42,7 @@ const cone = (a: V3, b: V3, ra: number, rb: number): Field => {
   const dd = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
   return (x, y, z) => {
     const [px, py, pz] = [x - a[0], y - a[1], z - a[2]];
-    const t = dd === 0 ? 0 : Math.max(0, Math.min(1, (px * d[0] + py * d[1] + pz * d[2]) / dd));
+    const t = Math.max(0, Math.min(1, (px * d[0] + py * d[1] + pz * d[2]) / dd));
     return Math.hypot(px - d[0] * t, py - d[1] * t, pz - d[2] * t) - (ra + (rb - ra) * t);
   };
 };
@@ -71,61 +71,51 @@ const mirrored =
   (x, y, z) =>
     field(Math.abs(x), y, z);
 
+const bodyField = mirrored(
+  melt(
+    [
+      ellipsoid([0, 0.98, -0.005], [0.155, 0.11, 0.105]),
+      ellipsoid([0, 1.11, 0.005], [0.143, 0.15, 0.096]),
+      ellipsoid([0, 1.29, -0.005], [0.158, 0.17, 0.108]),
+      ellipsoid([0.075, 1.355, 0.06], [0.088, 0.062, 0.05]),
+      ellipsoid([0.11, 1.3, -0.045], [0.078, 0.14, 0.062]),
+      cone([0, 1.5, -0.03], [0.15, 1.44, -0.02], 0.055, 0.05),
+      cone([0, 1.44, -0.015], [0, 1.6, 0.012], 0.064, 0.056),
+      ellipsoid([0, 1.7, 0.012], [0.074, 0.1, 0.094]),
+      ellipsoid([0, 1.638, 0.048], [0.05, 0.05, 0.055]),
+      ellipsoid([0, 1.735, -0.008], [0.083, 0.078, 0.098]),
+      ellipsoid([0, 1.678, 0.112], [0.011, 0.02, 0.016]),
+      ellipsoid([0.2, 1.418, -0.005], [0.07, 0.076, 0.07]),
+      cone(shoulder, elbow, 0.055, 0.041),
+      ellipsoid(lerp3(shoulder, elbow, 0.55, 0.018), [0.044, 0.07, 0.042]),
+      ellipsoid(lerp3(shoulder, elbow, 0.45, -0.022), [0.042, 0.08, 0.04]),
+      cone(lerp3(elbow, wrist, 0.05), lerp3(elbow, wrist, 0.35), 0.042, 0.046),
+      cone(lerp3(elbow, wrist, 0.3), wrist, 0.045, 0.03),
+      ellipsoid(lerp3(elbow, wrist, 1.16), [0.036, 0.046, 0.042]),
+      cone(hip, knee, 0.088, 0.056),
+      ellipsoid(lerp3(hip, knee, 0.42, 0.025), [0.072, 0.17, 0.066]),
+      ellipsoid([0.075, 0.95, -0.055], [0.085, 0.085, 0.075]),
+      cone(knee, ankle, 0.053, 0.036),
+      ellipsoid(lerp3(knee, ankle, 0.3, -0.026), [0.05, 0.115, 0.05]),
+      cone([ankle[0], 0.05, -0.045], [ankle[0] + 0.012, 0.035, 0.15], 0.043, 0.034),
+    ],
+    0.06,
+  ),
+);
+
 /** Like Math.max, but the edge between the two is rounded. */
 const softMax = (a: number, b: number, k: number) => {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.max(a, b) + (h * h * k) / 4;
 };
 
-const [foot] = ankle;
-const skin = melt(
-  [
-    // hips, waist, ribs: a wide back over a narrow waist
-    ellipsoid([0, 0.98, -0.005], [0.138, 0.105, 0.1]),
-    ellipsoid([0, 1.11, 0], [0.112, 0.17, 0.084]),
-    ellipsoid([0, 1.29, -0.005], [0.156, 0.165, 0.106]),
-    ellipsoid([0.08, 1.35, 0.056], [0.085, 0.06, 0.044]),
-    ellipsoid([0.115, 1.3, -0.04], [0.07, 0.13, 0.056]),
-    // neck and head
-    cone([0, 1.53, -0.025], [0.17, 1.45, -0.015], 0.044, 0.048),
-    cone([0, 1.44, -0.012], [0, 1.62, 0.01], 0.06, 0.054),
-    ellipsoid([0, 1.712, 0.006], [0.077, 0.104, 0.096]),
-    ellipsoid([0, 1.645, 0.042], [0.053, 0.05, 0.054]),
-    // arm
-    ellipsoid([0.2, 1.412, -0.006], [0.07, 0.08, 0.07]),
-    cone(shoulder, elbow, 0.057, 0.043),
-    ellipsoid(lerp3(shoulder, elbow, 0.55, 0.016), [0.045, 0.085, 0.043]),
-    ellipsoid(lerp3(shoulder, elbow, 0.45, -0.02), [0.044, 0.09, 0.042]),
-    cone(elbow, lerp3(elbow, wrist, 0.35), 0.043, 0.047),
-    cone(lerp3(elbow, wrist, 0.3), wrist, 0.046, 0.032),
-    ellipsoid(lerp3(elbow, wrist, 1.16), [0.036, 0.046, 0.042]),
-    // leg
-    cone(hip, knee, 0.09, 0.059),
-    ellipsoid(lerp3(hip, knee, 0.42, 0.024), [0.076, 0.19, 0.068]),
-    ellipsoid([0.075, 0.95, -0.055], [0.085, 0.09, 0.075]),
-    cone(knee, ankle, 0.056, 0.042),
-    ellipsoid(lerp3(knee, ankle, 0.3, -0.026), [0.051, 0.13, 0.051]),
-    // boxing boot: shaft, heel, instep, toe
-    cone(ankle, lerp3(ankle, knee, 0.33), 0.047, 0.054),
-    ellipsoid([foot, 0.045, -0.035], [0.043, 0.055, 0.055]),
-    cone([foot, 0.062, 0.01], [foot + 0.008, 0.04, 0.11], 0.044, 0.04),
-    ellipsoid([foot + 0.008, 0.034, 0.12], [0.049, 0.042, 0.066]),
-  ],
-  0.07,
-);
-/** The boots get a flat sole. */
-const bodyField = mirrored((x, y, z) => softMax(skin(x, y, z), 0.004 - y, 0.016));
-
-const trunks = melt(
-  [
-    ellipsoid([0, 0.99, -0.005], [0.15, 0.125, 0.118]),
-    cone([0.09, 0.95, -0.006], lerp3(hip, knee, 0.75), 0.113, 0.123),
-  ],
-  0.05,
-);
-const shortsField = mirrored((x, y, z) =>
-  softMax(softMax(trunks(x, y, z), 0.66 - y, 0.045), y - 1.06, 0.03),
-);
+const shortsField = mirrored((x, y, z) => {
+  const cloth = Math.min(
+    ellipsoid([0, 0.99, -0.005], [0.174, 0.125, 0.13])(x, y, z),
+    cone([0.09, 0.95, -0.008], lerp3(hip, knee, 0.72), 0.127, 0.139)(x, y, z),
+  );
+  return softMax(softMax(cloth, 0.655 - y, 0.03), y - 1.06, 0.03);
+});
 
 /* ---------------------- surface from volume (surface nets) ---------------------- */
 
@@ -227,31 +217,22 @@ function surface(field: Field, min: V3, max: V3, step: number) {
 
 /* ---------------------------------- bones --------------------------------- */
 
-/** Last four are joints: a bone there turns half-way, so that bends stay round. */
 const limbs: [V3, V3, number][] = [
   [shoulder, elbow, 0.058],
   [elbow, lerp3(elbow, wrist, 1.3), 0.045],
   [hip, knee, 0.09],
   [knee, ankle, 0.055],
-  [[foot, 0.05, 0], [foot, 0.04, 0.14], 0.045],
-  [shoulder, shoulder, 0.09],
-  [elbow, elbow, 0.062],
-  [hip, hip, 0.115],
-  [knee, knee, 0.078],
-]; // prettier-ignore
+  [[ankle[0], 0.05, 0], [ankle[0], 0.04, 0.14], 0.045],
+];
 const flip = ([x, y, z]: V3): V3 => [-x, y, z];
-const spine: [V3, V3, number][] = [
+const segments: [V3, V3, number][] = [
   [[0, 0.93, 0], [0, 0.99, 0], 0.15],
   [[0, 1.06, 0], [0, 1.14, 0], 0.13],
   [[0, 1.24, 0], [0, 1.44, 0], 0.17],
   [[0, 1.6, 0], [0, 1.74, 0], 0.09],
-]; // prettier-ignore
-const segments = [
-  ...spine,
   ...limbs,
   ...limbs.map(([a, b, r]): [V3, V3, number] => [flip(a), flip(b), r]),
-];
-const firstRight = spine.length + limbs.length;
+]; // prettier-ignore
 
 /** Four bones and their pull (0..255) for every point. */
 function tieToBones(positions: number[]) {
@@ -263,7 +244,7 @@ function tieToBones(positions: number[]) {
     const near = fields
       .map((field, bone) => ({ bone, d: field(x, y, z) / (segments[bone]?.[2] ?? 1) }))
       // A left limb never pulls on the right one.
-      .filter(({ bone }) => bone < spine.length || (bone < firstRight ? x > -0.01 : x < 0.01))
+      .filter(({ bone }) => bone < 4 || (bone < 9 ? x > -0.01 : x < 0.01))
       .sort((a, b) => a.d - b.d)
       .slice(0, 4);
     const closest = near[0]?.d ?? 0;
@@ -289,7 +270,7 @@ const glove = melt(
 );
 const pad = melt(
   [
-    ellipsoid([0, -0.105, -0.036], [0.088, 0.142, 0.038]),
+    ellipsoid([0, -0.1, -0.035], [0.1, 0.125, 0.04]),
     cone([0, 0.03, 0], [0, -0.05, 0], 0.045, 0.045),
   ],
   0.04,
@@ -321,8 +302,8 @@ const save = (shape: ReturnType<typeof surface>, skinned: boolean) => {
   }
   console.log(`${count} points, ${index.length / 3} triangles`);
 };
-save(surface(bodyField, [-0.66, -0.06, -0.2], [0.66, 1.88, 0.24], 0.023), true);
-save(surface(shortsField, [-0.34, 0.6, -0.2], [0.34, 1.12, 0.2], 0.023), true);
+save(surface(bodyField, [-0.66, -0.06, -0.2], [0.66, 1.88, 0.24], 0.024), true);
+save(surface(shortsField, [-0.34, 0.6, -0.2], [0.34, 1.12, 0.2], 0.024), true);
 save(surface(glove, ...hand, 0.016), false);
 save(surface(pad, ...hand, 0.016), false);
 const file = Buffer.concat(chunks);

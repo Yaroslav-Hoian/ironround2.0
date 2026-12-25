@@ -43,6 +43,9 @@ const soft = (x: number) => {
   return k * k * k * (k * (k * 6 - 15) + 10);
 };
 
+/** Mitts lean 13 degrees forward from upright, that is 77 degrees to the floor. */
+const MITT_ANGLE = Math.PI * (1 - 13 / 180);
+
 const turn = new THREE.Quaternion();
 const euler = new THREE.Euler();
 const Z = new THREE.Vector3(0, 0, 1);
@@ -53,7 +56,7 @@ export class Figure {
   readonly root = new THREE.Group();
   private readonly bones = new Map<string, THREE.Bone>();
   private readonly rest: Record<string, THREE.Quaternion> = {};
-  /** Focus mitts, which the coach keeps upright whatever the arms do. */
+  /** Focus mitts, which the coach keeps at one angle whatever the arms do. */
   private readonly mitts: Partial<Record<"L" | "R", THREE.Object3D>> = {};
 
   constructor(parts: BodyParts, look: FigureLook, scale = 1) {
@@ -75,9 +78,6 @@ export class Figure {
       put("hip", "hips", REST.hip);
       put("knee", `hip${name}`, REST.knee);
       put("ankle", `knee${name}`, REST.ankle);
-      for (const joint of ["shoulder", "elbow", "hip", "knee"]) {
-        joints[`${joint}Half${name}`] = joints[joint + name]!;
-      }
       this.rest[`arm${name}`] = new THREE.Quaternion().setFromAxisAngle(Z, ARM_REST * sign);
       this.rest[`leg${name}`] = new THREE.Quaternion().setFromAxisAngle(Z, LEG_REST * sign);
     }
@@ -126,21 +126,13 @@ export class Figure {
   }
 
   /** Turns a joint as if the limb hung straight down, whatever pose it was modelled in. */
-  private bend(name: string, side: string, limb: string, x: number, z: number, first: boolean) {
-    const rest = this.rest[limb + side]!;
-    const apply = (bone: THREE.Bone | undefined, part: number) => {
-      if (!bone) return;
-      bone.quaternion.setFromEuler(euler.set(x * part, 0, z * part));
-      if (first) turn.identity().slerp(rest, part);
-      else {
-        bone.quaternion.premultiply(rest);
-        turn.copy(rest);
-      }
-      bone.quaternion.multiply(turn.invert());
-    };
-    apply(this.bones.get(name + side), 1);
-    // The helper in the joint turns half-way: the skin bends in an arc instead of a crease.
-    apply(this.bones.get(`${name}Half${side}`), 0.5);
+  private bend(joint: string, limb: string, x: number, z: number, first: boolean) {
+    const rest = this.rest[limb]!;
+    const bone = this.bones.get(joint)!;
+    turn.setFromEuler(euler.set(x, 0, z));
+    if (first) bone.quaternion.copy(turn);
+    else bone.quaternion.copy(rest).multiply(turn);
+    bone.quaternion.multiply(turn.copy(rest).invert());
   }
 
   set(p: Pose) {
@@ -152,24 +144,23 @@ export class Figure {
     const lift = at("lift");
 
     const arm = (side: "L" | "R", x: number, z: number, elbow: number) => {
-      this.bend("shoulder", side, "arm", x, z, true);
-      this.bend("elbow", side, "arm", elbow, 0, false);
+      this.bend(`shoulder${side}`, `arm${side}`, x, z, true);
+      this.bend(`elbow${side}`, `arm${side}`, elbow, 0, false);
       const mitt = this.mitts[side];
       if (!mitt) return;
       const pitch = -(x + elbow + at("lean"));
       const raised = soft((pitch - 0.9) / 0.8);
-      turn.setFromEuler(euler.set((pitch - Math.PI) * raised, 0, 0));
+      turn.setFromEuler(euler.set((pitch - MITT_ANGLE) * raised, 0, 0));
       mitt.quaternion.copy(this.rest[`arm${side}`]!).multiply(turn);
     };
     arm("L", at("lSx"), at("lSz"), at("lE"));
     arm("R", at("rSx"), at("rSz"), at("rE"));
 
     const leg = (side: "L" | "R", x: number, z: number, k: number) => {
-      this.bend("hip", side, "leg", x, z, true);
-      this.bend("knee", side, "leg", k, 0, false);
-      // Soles stay level with the floor; in a jump the toes point down.
-      const flat = Math.max(-0.9, Math.min(0.9, -(x + k))) + lift * 4;
-      this.bend("ankle", side, "leg", flat, 0, false);
+      this.bend(`hip${side}`, `leg${side}`, x, z, true);
+      this.bend(`knee${side}`, `leg${side}`, k, 0, false);
+      const flat = Math.max(-0.7, Math.min(0.7, -(x + k)));
+      this.bend(`ankle${side}`, `leg${side}`, flat, 0, false);
       return (THIGH * Math.cos(x) + SHIN * Math.cos(x + k)) * Math.cos(z);
     };
     const left = leg("L", at("lHx"), at("lHz"), at("lK"));

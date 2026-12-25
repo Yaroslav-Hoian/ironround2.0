@@ -53,16 +53,9 @@ const SHOTS: Shot[] = [
   [1, [0, 1.5, 5.1], [0, 2.25, 0]],
 ];
 
-interface Outfit {
-  boots: number;
-  /** A word on the chest and the back. With it the figure wears a T-shirt. */
-  print?: THREE.Texture;
-}
-
 /** Dark skin of a silhouette with light catching only its edges. */
-function silhouette(rim: number, strength: number, color = 0x070708, outfit?: Outfit) {
+function silhouette(rim: number, strength: number, color = 0x070708, print?: THREE.Texture) {
   const material = new THREE.MeshLambertMaterial({ color });
-  const print = outfit?.print;
   material.onBeforeCompile = (shader) => {
     shader.uniforms["uRim"] = { value: new THREE.Color(rim).multiplyScalar(strength) };
     shader.fragmentShader = shader.fragmentShader
@@ -73,50 +66,38 @@ function silhouette(rim: number, strength: number, color = 0x070708, outfit?: Ou
         float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
         totalEmissiveRadiance += uRim * edge;`,
       );
-    if (!outfit) return;
-    // Clothes are painted on the body by the place each point had before it moved.
-    shader.uniforms["uBoots"] = { value: new THREE.Color(outfit.boots) };
-    shader.uniforms["uPrint"] = { value: print ?? null };
+    if (!print) return;
+    // The coach's vest: cut out of the body by height, with a word on the chest and the back.
+    shader.uniforms["uPrint"] = { value: print };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRest;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        `#include <common>
-        varying vec3 vRest; uniform vec3 uBoots; ${print ? "uniform sampler2D uPrint;" : ""}`,
+        "#include <common>\nvarying vec3 vRest; uniform sampler2D uPrint;",
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float boot = 1.0 - smoothstep(0.235, 0.239, vRest.y);
-        float sole = 1.0 - smoothstep(0.02, 0.024, vRest.y);
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBoots, vec3(0.62), sole), boot);
-        ${
-          print
-            ? `float across = abs(vRest.x);
-        float sleeve = 0.15 - dot(vec2(across - 0.195, vRest.y - 1.42), vec2(0.644, -0.765));
-        float neck = length(vec2(vRest.x, (vRest.y - 1.56) * 0.9)) - 0.088;
-        float shirt = min(neck, max(0.2 - across, sleeve));
-        shirt = smoothstep(0.0, 0.004, shirt) * step(0.95, vRest.y) * step(vRest.y, 1.53);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.075, 0.006), shirt);
+        float arm = length(vec2(abs(vRest.x) - 0.222, vRest.y - 1.4)) - 0.082;
+        float neck = length(vec2(vRest.x, vRest.y - 1.535)) - 0.092;
+        float vest = min(min(arm, neck), 0.172 + max(0.0, 1.36 - vRest.y) * 0.3 - abs(vRest.x));
+        vest = smoothstep(0.0, 0.004, vest) * step(vRest.y, 1.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.075, 0.006), vest);
         float behind = step(vRest.z, 0.0);
-        vec2 at = vec2(vRest.x * mix(1.0, -1.0, behind), vRest.y - 1.31)
+        vec2 at = vec2(vRest.x * mix(1.0, -1.0, behind), vRest.y - 1.3)
           / vec2(0.31, 0.1066) + 0.5;
         vec2 inside = step(vec2(0.0), at) * step(at, vec2(1.0));
-        float ink = texture2D(uPrint, at).a * inside.x * inside.y;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), ink);`
-            : ""
-        }`,
+        float ink = texture2D(uPrint, at).a * inside.x * inside.y * vest;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), ink);`,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.5, 0.47, 0.43) * ink;",
       );
-    if (!print) return;
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <emissivemap_fragment>",
-      "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.5, 0.47, 0.43) * ink;",
-    );
   };
-  const kind = print ? "coach" : outfit ? "person" : "plain";
-  material.customProgramCacheKey = () => `silhouette-${kind}`;
+  material.customProgramCacheKey = () => (print ? "silhouette-vest" : "silhouette");
   return material;
 }
 
@@ -228,7 +209,8 @@ export async function createFilm(
     c.fillStyle = "#0c0c0e";
     c.fillRect(0, 0, 1024, 160);
     c.fillStyle = "#ff6a1a";
-    c.fillRect(0, 0, 1024, 7);
+    c.fillRect(0, 0, 1024, 10);
+    c.fillRect(0, 154, 1024, 6);
     wordmark(c, middle, 88, 118, "#f4f2ee");
   };
   const apron = paintLogo(1024, 160, paintApron(512));
@@ -243,7 +225,7 @@ export async function createFilm(
         map,
         emissiveMap: map,
         emissive: 0xffffff,
-        emissiveIntensity: 0.2,
+        emissiveIntensity: 0.34,
       }),
   );
   const top = new THREE.MeshLambertMaterial({ map: canvasTop });
@@ -493,21 +475,32 @@ export async function createFilm(
     c.fillText("ТРЕНЕР", 256, 94, 496);
   });
   textures.push(print);
-  const body = silhouette(0xffa566, 0.75, 0x070708, { boots: 0x34343a });
-  const fighterBody = silhouette(0xffa566, 0.75, 0x070708, { boots: 0xa03a08 });
-  const coachBody = silhouette(0xffa566, 0.75, 0x070708, { boots: 0x34343a, print });
+  const body = silhouette(0xffa566, 0.75);
+  const vest = silhouette(0xffa566, 0.75, 0x070708, print);
   const cloth = silhouette(0xffa566, 0.5, 0x0c0c0e);
   const orangeCloth = silhouette(0xffb27a, 0.45, 0x8a3206);
   const redGlove = silhouette(0xffb08a, 0.4, 0x9c1510);
   const orangeGlove = silhouette(0xffc79c, 0.4, 0xd24a08);
 
-  const fighter = new Figure(parts, { body: fighterBody, shorts: orangeCloth, hands: redGlove });
+  const fighter = new Figure(parts, { body, shorts: orangeCloth, hands: redGlove });
   const coach = new Figure(
     parts,
-    { body: coachBody, shorts: cloth, hands: orangeGlove, pads: true },
+    { body: vest, shorts: cloth, hands: orangeGlove, pads: true },
     1.03,
   );
   scene.add(fighter.root, coach.root);
+
+  /* People around the ring have materials of their own, so they can fade in. */
+  const fading: { material: THREE.Material; full: number }[] = [];
+  const fades = <T extends THREE.Material>(material: T) => {
+    fading.push({ material, full: material.opacity });
+    material.transparent = true;
+    return material;
+  };
+  const crowdBody = fades(silhouette(0xffa566, 0.75));
+  const crowdCloth = fades(silhouette(0xffa566, 0.5, 0x0c0c0e));
+  const crowdGlove = fades(silhouette(0xffb08a, 0.4, 0x9c1510));
+  const crowdRope = fades(glowing(0xf2efe9, 0.12));
 
   interface Mate {
     figure: Figure;
@@ -529,7 +522,11 @@ export async function createFilm(
     extra?: Mate["extra"],
     gloves = false,
   ) => {
-    const look = { body, shorts: cloth, ...(gloves ? { hands: redGlove } : {}) };
+    const look = {
+      body: crowdBody,
+      shorts: crowdCloth,
+      ...(gloves ? { hands: crowdGlove } : {}),
+    };
     const figure = new Figure(parts, look, scale);
     figure.root.position.set(x, 0, z);
     figure.root.rotation.y = facing;
@@ -601,13 +598,8 @@ export async function createFilm(
     [1, 0.3, 0.2, 0.12, 0.06].forEach((opacity, i) => {
       const material =
         i === 0
-          ? white
-          : new THREE.MeshBasicMaterial({
-              color: 0xf2efe9,
-              transparent: true,
-              opacity,
-              depthWrite: false,
-            });
+          ? crowdRope
+          : fades(new THREE.MeshBasicMaterial({ color: 0xf2efe9, opacity, depthWrite: false }));
       add(shape, material, 0, 0, 0, pivot).rotation.x = -i * 0.05;
     });
     figure.root.add(pivot);
@@ -669,7 +661,7 @@ export async function createFilm(
   shadows.renderOrder = 1;
   scene.add(shadows);
   const spot = new THREE.Vector3();
-  const castShadows = (count: number) => {
+  const castShadows = (count: number, crowdness: number) => {
     shadows.count = count * 3;
     for (let i = 0; i < count; i += 1) {
       const figure = people[i]!;
@@ -678,7 +670,7 @@ export async function createFilm(
       (["hips", "ankleL", "ankleR"] as const).forEach((joint, n) => {
         figure.place(joint, spot);
         const height = n ? Math.max(0, spot.y - ground - 0.06) : 0;
-        const size = n ? 0.5 / (1 + height * 5) : 1.5;
+        const size = (n ? 0.5 / (1 + height * 5) : 1.5) * (i < 2 ? 1 : crowdness);
         at.makeScale(size, 1, size).setPosition(spot.x, ground, spot.z);
         shadows.setMatrixAt(i * 3 + n, at);
       });
@@ -810,7 +802,9 @@ export async function createFilm(
     openRopes(gap);
 
     /* group */
-    crowd.visible = p > 0.44;
+    const shown = ease(p, 0.43, 0.56);
+    crowd.visible = shown > 0;
+    for (const { material, full } of fading) material.opacity = full * shown;
     if (crowd.visible) {
       const cheer = ease(p, 0.79, 0.86);
       for (const mate of mates) {
@@ -820,7 +814,7 @@ export async function createFilm(
         mate.extra?.(t);
       }
     }
-    castShadows(crowd.visible ? people.length : 2);
+    castShadows(crowd.visible ? people.length : 2, shown);
 
     renderer.render(scene, camera);
   }
