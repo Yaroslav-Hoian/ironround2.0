@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Clock, ListOrdered, Play, Trash2 } from "lucide-react";
 import { AppShell, EmptyState } from "@/components/app/AppShell";
+import { LibraryTabs } from "@/components/app/LibraryTabs";
 import { trainerNav } from "@/components/app/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -45,13 +46,14 @@ function WorkoutsPage() {
   return (
     <AppShell
       nav={trainerNav}
-      title="Тренування"
+      title="Програми"
       action={
         <Button size="sm" asChild>
-          <Link to="/trainer/workouts/create">+ Створити</Link>
+          <Link to="/trainer/workouts/create">Створити</Link>
         </Button>
       }
     >
+      <LibraryTabs />
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -71,9 +73,12 @@ function WorkoutsPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data!.map((w) => (
-            <div key={w.id} className="surface flex flex-col p-5 transition-colors hover:border-primary/50">
+            <div
+              key={w.id}
+              className="surface flex flex-col p-5 transition-colors hover:border-primary/50"
+            >
               <div className="flex items-start justify-between gap-3">
-                <h2 className="text-lg leading-tight">{w.name}</h2>
+                <h2 className="text-xl leading-tight font-bold">{w.name}</h2>
                 <Badge variant={w.type === "individual" ? "default" : "secondary"}>
                   {w.type === "individual" ? "Індивідуальне" : "Групове"}
                 </Badge>
@@ -93,9 +98,7 @@ function WorkoutsPage() {
                 <Button
                   size="sm"
                   className="flex-1"
-                  onClick={() =>
-                    navigate({ to: "/workout/$id/active", params: { id: w.id } })
-                  }
+                  onClick={() => navigate({ to: "/workout/$id/active", params: { id: w.id } })}
                 >
                   <Play className="mr-1 size-3.5" /> Почати
                 </Button>
@@ -106,7 +109,7 @@ function WorkoutsPage() {
                 </Button>
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button size="icon" variant="destructive" aria-label="Видалити">
+                    <Button size="icon" variant="ghost" aria-label="Видалити">
                       <Trash2 className="size-4" />
                     </Button>
                   </AlertDialogTrigger>
@@ -119,7 +122,12 @@ function WorkoutsPage() {
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Скасувати</AlertDialogCancel>
-                      <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => remove(w.id)}>Видалити</AlertDialogAction>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={() => remove(w.id)}
+                      >
+                        Видалити
+                      </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>

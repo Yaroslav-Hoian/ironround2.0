@@ -3,13 +3,20 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ChevronRight, Loader2, Phone, Search, Trash2 } from "lucide-react";
+import { formatDay } from "@/lib/date";
 import { AppShell, EmptyState } from "@/components/app/AppShell";
 import { trainerNav } from "@/components/app/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/app/PhoneInput";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -30,7 +37,15 @@ import {
 import { useBookings, useClients, useManagedClients } from "@/hooks/useData";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { createManagedClient, deleteManagedClient } from "@/services/api";
-import { formatPhone, isValidPhone, normalizePhone, phoneDigits, PHONE_HINT, PHONE_PLACEHOLDER, telHref } from "@/lib/phone";
+import {
+  formatPhone,
+  isValidPhone,
+  normalizePhone,
+  phoneDigits,
+  PHONE_HINT,
+  PHONE_PLACEHOLDER,
+  telHref,
+} from "@/lib/phone";
 
 type ClientFilter = "all" | "registered" | "manual";
 
@@ -106,11 +121,11 @@ function ClientsPage() {
 
   const isEmpty = (clients.data?.length ?? 0) === 0 && (managed.data?.length ?? 0) === 0;
   const searchDigits = phoneDigits(search);
-  const registeredClients = (clients.data ?? []).filter((client) =>
-    searchDigits === "" || phoneDigits(client.phone ?? "").includes(searchDigits),
+  const registeredClients = (clients.data ?? []).filter(
+    (client) => searchDigits === "" || phoneDigits(client.phone ?? "").includes(searchDigits),
   );
-  const manualClients = (managed.data ?? []).filter((client) =>
-    searchDigits === "" || phoneDigits(client.phone).includes(searchDigits),
+  const manualClients = (managed.data ?? []).filter(
+    (client) => searchDigits === "" || phoneDigits(client.phone).includes(searchDigits),
   );
 
   return (
@@ -134,7 +149,9 @@ function ClientsPage() {
         <div className="space-y-8">
           <div className="flex flex-col gap-3 sm:flex-row">
             <Select value={filter} onValueChange={(value) => setFilter(value as ClientFilter)}>
-              <SelectTrigger className="w-full sm:w-52"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-full sm:w-52">
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Всі клієнти</SelectItem>
                 <SelectItem value="registered">Зареєстровані</SelectItem>
@@ -143,78 +160,90 @@ function ClientsPage() {
             </Select>
             <div className="relative flex-1 sm:max-w-md">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-9" inputMode="tel" placeholder="Пошук за номером телефону" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <Input
+                className="pl-9"
+                inputMode="tel"
+                placeholder="Пошук за номером телефону"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
             </div>
           </div>
-          {(filter === "all" || filter === "registered") && <section>
-            <h2 className="text-sm text-muted-foreground">Зареєстровані</h2>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {registeredClients.map((c) => {
-                const s = stats(c.id);
-                return (
-                  <Link
-                    key={c.id}
-                    to="/trainer/clients/$id"
-                    params={{ id: c.id }}
-                    className="surface flex items-center justify-between p-5 transition-colors hover:border-primary/50"
-                  >
-                    <div>
-                      <div className="text-base">{c.full_name || c.email}</div>
-                      {c.phone && <div className="mt-1 text-xs text-primary">{formatPhone(c.phone)}</div>}
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {s.completed} проведених · {s.total} записів
-                      </div>
-                      {s.next && (
-                        <div className="mt-1 text-xs text-primary">
-                          Наступне: {s.next.date} о {s.next.start_time.slice(0, 5)}
-                        </div>
-                      )}
-                    </div>
-                    <ChevronRight className="size-4 text-muted-foreground" />
-                  </Link>
-                );
-              })}
-              {registeredClients.length === 0 && (
-                <p className="text-sm text-muted-foreground">Поки нікого немає.</p>
-              )}
-            </div>
-          </section>}
-
-          {(filter === "all" || filter === "manual") && <section>
-            <h2 className="text-sm text-muted-foreground">Додані вручну</h2>
-            <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {manualClients.map((c) => {
-                const s = stats(c.id);
-                return (
-                  <div key={c.id} className="surface flex items-start justify-between p-5">
-                    <div>
-                      <div className="text-base">{c.full_name}</div>
-                      <a
-                        href={telHref(c.phone)}
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                      >
-                        <Phone className="size-3" /> {formatPhone(c.phone)}
-                      </a>
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {s.completed} проведених · {s.total} записів
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Видалити ${c.full_name}`}
-                      onClick={() => setToDelete({ id: c.id, name: c.full_name })}
+          {(filter === "all" || filter === "registered") && (
+            <section>
+              <h2 className="text-lg font-bold">Зареєстровані</h2>
+              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {registeredClients.map((c) => {
+                  const s = stats(c.id);
+                  return (
+                    <Link
+                      key={c.id}
+                      to="/trainer/clients/$id"
+                      params={{ id: c.id }}
+                      className="surface flex items-center justify-between p-5 transition-colors hover:border-primary/50"
                     >
-                      <Trash2 className="size-4 text-destructive" />
-                    </Button>
-                  </div>
-                );
-              })}
-              {manualClients.length === 0 && (
-                <p className="text-sm text-muted-foreground">Поки нікого немає.</p>
-              )}
-            </div>
-          </section>}
+                      <div>
+                        <div className="text-lg font-bold">{c.full_name || c.email}</div>
+                        {c.phone && (
+                          <div className="mt-1 text-xs text-primary">{formatPhone(c.phone)}</div>
+                        )}
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {s.completed} проведених · {s.total} записів
+                        </div>
+                        {s.next && (
+                          <div className="mt-1 text-xs text-primary">
+                            Наступне: {formatDay(s.next.date)} о {s.next.start_time.slice(0, 5)}
+                          </div>
+                        )}
+                      </div>
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    </Link>
+                  );
+                })}
+                {registeredClients.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Поки нікого немає.</p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {(filter === "all" || filter === "manual") && (
+            <section>
+              <h2 className="text-lg font-bold">Додані вручну</h2>
+              <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {manualClients.map((c) => {
+                  const s = stats(c.id);
+                  return (
+                    <div key={c.id} className="surface flex items-start justify-between p-5">
+                      <div>
+                        <div className="text-lg font-bold">{c.full_name}</div>
+                        <a
+                          href={telHref(c.phone)}
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          <Phone className="size-3" /> {formatPhone(c.phone)}
+                        </a>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {s.completed} проведених · {s.total} записів
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Видалити ${c.full_name}`}
+                        onClick={() => setToDelete({ id: c.id, name: c.full_name })}
+                      >
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+                  );
+                })}
+                {manualClients.length === 0 && (
+                  <p className="text-sm text-muted-foreground">Поки нікого немає.</p>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
@@ -266,7 +295,12 @@ function ClientsPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Скасувати</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={confirmDelete}>Видалити</AlertDialogAction>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={confirmDelete}
+            >
+              Видалити
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

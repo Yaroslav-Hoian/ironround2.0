@@ -11,16 +11,15 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 
+import displayFont from "@/assets/fonts/sofia-xc-cyrillic.woff2?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { ScrollToTop } from "@/components/site/ScrollToTop";
-import { FloatingContacts } from "@/components/site/FloatingContacts";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h1 className="text-display text-[10rem] text-primary">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Сторінку не знайдено</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Такої сторінки не існує або її було перенесено.
@@ -87,10 +86,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Персональні та групові тренування з боксу: техніка, фізична підготовка, контроль прогресу.",
       },
+      { name: "theme-color", content: "#0d0d0f" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      {
+        rel: "preload",
+        href: displayFont,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -134,8 +141,6 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <Outlet />
       <Toaster position="top-center" />
-      <ScrollToTop />
-      <FloatingContacts />
     </QueryClientProvider>
   );
 }

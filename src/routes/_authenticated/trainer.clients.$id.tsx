@@ -2,16 +2,9 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AppShell, EmptyState, StatCard } from "@/components/app/AppShell";
+import { Phone } from "lucide-react";
+import { AppShell, EmptyState, StatStrip } from "@/components/app/AppShell";
+import { Panel, RisingBars } from "@/components/app/motion";
 import { trainerNav } from "@/components/app/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,14 +20,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useBookings, useClients, useSessions } from "@/hooks/useData";
 import { removeClientFromTrainer } from "@/services/api";
-import { telHref } from "@/lib/phone";
+import { formatDay } from "@/lib/date";
+import { formatPhone, telHref } from "@/lib/phone";
+import { attendance, bookingsPerMonth, byTime } from "@/lib/stats";
 
 export const Route = createFileRoute("/_authenticated/trainer/clients/$id")({
   head: () => ({ meta: [{ title: "Профіль клієнта — IRON ROUND" }] }),
   component: ClientPage,
 });
-
-const monthNames = ["Січ", "Лют", "Бер", "Кві", "Тра", "Чер", "Лип", "Сер", "Вер", "Жов", "Лис", "Гру"];
 
 function ClientPage() {
   const { id } = Route.useParams();
@@ -52,19 +45,19 @@ function ClientPage() {
   const clientSessions = (sessions.data ?? []).filter((s) => s.client_id === id);
 
   const completed = list.filter((b) => b.status === "completed");
-  const next = list
-    .filter((b) => b.status === "scheduled")
-    .sort((a, b) => (a.date + a.start_time).localeCompare(b.date + b.start_time))[0];
+  const next = list.filter((b) => b.status === "scheduled").sort(byTime)[0];
   const avg = clientSessions.length
-    ? Math.round(clientSessions.reduce((s, x) => s + x.actual_duration, 0) / clientSessions.length / 60)
+    ? Math.round(
+        clientSessions.reduce((s, x) => s + x.actual_duration, 0) / clientSessions.length / 60,
+      )
     : 0;
 
-  const perMonth = monthNames.map((m, i) => ({
-    month: m,
-    count: list.filter((b) => new Date(b.date).getMonth() === i && b.status !== "cancelled").length,
-  }));
-
-  if (clients.isLoading) return <AppShell nav={trainerNav} title="Клієнт"><div className="surface h-64 animate-pulse" /></AppShell>;
+  if (clients.isLoading)
+    return (
+      <AppShell nav={trainerNav} title="Клієнт">
+        <div className="surface h-64 animate-pulse" />
+      </AppShell>
+    );
 
   if (!client)
     return (
@@ -99,51 +92,40 @@ function ClientPage() {
       nav={trainerNav}
       title={client.full_name || client.email}
       action={
-        <Button variant="secondary" size="sm" onClick={() => setConfirmOpen(true)}>
-          Видалити клієнта
+        <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>
+          Видалити
         </Button>
       }
     >
-      <div className="space-y-6">
-        {client.phone && (
-          <a href={telHref(client.phone)} className="text-sm text-primary hover:underline">
-            {client.phone}
-          </a>
-        )}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Усього записів" value={list.length} />
-          <StatCard label="Проведено" value={completed.length} />
-          <StatCard label="Середня тривалість" value={`${avg} хв`} />
-          <StatCard
-            label="Наступне тренування"
-            value={next ? next.date : "—"}
-            hint={next ? next.start_time.slice(0, 5) : "не заплановано"}
-          />
+      <div className="space-y-4 lg:space-y-5">
+        <div className="flex flex-wrap items-center gap-3">
+          {client.phone && (
+            <Button asChild>
+              <a href={telHref(client.phone)}>
+                <Phone /> {formatPhone(client.phone)}
+              </a>
+            </Button>
+          )}
+          <span className="text-muted-foreground">
+            {next
+              ? `Наступне: ${formatDay(next.date)}, ${next.start_time.slice(0, 5)}`
+              : "Нових занять не заплановано"}
+          </span>
         </div>
+        <StatStrip
+          stats={[
+            { label: "проведено", value: completed.length },
+            { label: "усього записів", value: list.length },
+            { label: "відвідуваність", value: attendance(list), unit: "%" },
+            { label: "середнє заняття", value: avg, unit: "хв" },
+          ]}
+        />
+        <Panel title="Тренування по місяцях">
+          <RisingBars items={bookingsPerMonth(list)} unit="тренувань" />
+        </Panel>
 
         <div className="surface p-5">
-          <h2 className="text-sm font-medium">Активність по місяцях</h2>
-          <div className="mt-4 h-56">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={perMonth}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                <XAxis dataKey="month" stroke="var(--color-muted-foreground)" fontSize={12} />
-                <YAxis allowDecimals={false} stroke="var(--color-muted-foreground)" fontSize={12} />
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--color-card)",
-                    border: "1px solid var(--color-border)",
-                    borderRadius: 12,
-                  }}
-                />
-                <Bar dataKey="count" fill="var(--color-chart-1)" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="surface p-5">
-          <h2 className="text-sm font-medium">Історія тренувань</h2>
+          <h2 className="text-lg font-bold">Історія тренувань</h2>
           {list.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">Записів поки немає.</p>
           ) : (
@@ -154,7 +136,7 @@ function ClientPage() {
                   className="flex items-center justify-between rounded-lg bg-secondary/50 px-4 py-3 text-sm"
                 >
                   <span>
-                    {b.date} · {b.start_time.slice(0, 5)}
+                    {formatDay(b.date)}, {b.start_time.slice(0, 5)}
                   </span>
                   <Badge variant="secondary">
                     {b.type === "individual" ? "Індивідуальне" : "Групове"}
@@ -166,7 +148,7 @@ function ClientPage() {
         </div>
 
         <div className="surface p-5">
-          <h2 className="text-sm font-medium">Нотатки після тренувань</h2>
+          <h2 className="text-lg font-bold">Нотатки після тренувань</h2>
           {clientSessions.filter((s) => s.notes).length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">Нотаток ще немає.</p>
           ) : (
@@ -197,7 +179,12 @@ function ClientPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Скасувати</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={remove}>Видалити</AlertDialogAction>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={remove}
+            >
+              Видалити
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

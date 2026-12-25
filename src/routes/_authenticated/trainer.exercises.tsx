@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/app/AppShell";
+import { LibraryTabs } from "@/components/app/LibraryTabs";
 import { trainerNav } from "@/components/app/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -105,7 +106,8 @@ function ExercisesPage() {
   };
 
   return (
-    <AppShell nav={trainerNav} title="Створити вправу">
+    <AppShell nav={trainerNav} title="Програми">
+      <LibraryTabs />
       <form onSubmit={submit} className="surface grid gap-4 p-5 md:grid-cols-2">
         <div className="md:col-span-2">
           <Label htmlFor="ex-name">Назва вправи</Label>
@@ -145,9 +147,7 @@ function ExercisesPage() {
               max={59}
               aria-label="Секунди"
               value={seconds}
-              onChange={(e) =>
-                setSeconds(Math.min(59, Math.max(0, Number(e.target.value) || 0)))
-              }
+              onChange={(e) => setSeconds(Math.min(59, Math.max(0, Number(e.target.value) || 0)))}
             />
             <span className="text-sm text-muted-foreground">сек</span>
           </div>
@@ -190,7 +190,7 @@ function ExercisesPage() {
       </form>
 
       <div className="surface mt-6 p-5">
-        <h2 className="text-sm font-medium">Мої вправи</h2>
+        <h2 className="text-lg font-bold">Мої вправи</h2>
         {isLoading ? (
           <div className="mt-4 h-24 animate-pulse rounded-lg bg-secondary" />
         ) : (data?.length ?? 0) === 0 ? (
@@ -233,7 +233,12 @@ function ExercisesPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Скасувати</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={remove}>Видалити</AlertDialogAction>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={remove}
+            >
+              Видалити
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
