@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ARM_REST, BONES, buildBody, LEG_REST, REST } from "@/components/film/body";
+import { ARM_REST, BONES, LEG_REST, REST, type BodyParts } from "@/components/film/body";
 
 /**
  * A pose is a flat list of joint angles, so any two poses can be blended.
@@ -29,32 +29,26 @@ export const blend = (a: Pose, b: Pose, k: number): Pose =>
 const THIGH = 0.45;
 const SHIN = 0.42;
 
-let parts: ReturnType<typeof buildBody> | null = null;
-
 export interface FigureLook {
   body: THREE.Material;
   shorts: THREE.Material;
-  shirt?: THREE.Material;
-  hands: THREE.Material;
+  /** Without gloves the fists stay bare. */
+  hands?: THREE.Material;
   pads?: boolean;
-}
-
-/** step: how finely the body is sculpted, in metres */
-export function prepareFigures(step: number) {
-  parts = buildBody(step);
 }
 
 const turn = new THREE.Quaternion();
 const euler = new THREE.Euler();
 const Z = new THREE.Vector3(0, 0, 1);
+/** The larger of the two, without a jerk when they swap. */
+const larger = (a: number, b: number) => (a + b + Math.hypot(a - b, 0.03)) / 2;
 
 export class Figure {
   readonly root = new THREE.Group();
   private readonly bones = new Map<string, THREE.Bone>();
   private readonly rest: Record<string, THREE.Quaternion> = {};
 
-  constructor(look: FigureLook, scale = 1) {
-    parts ??= buildBody(0.024);
+  constructor(parts: BodyParts, look: FigureLook, scale = 1) {
     const joints: Record<string, [parent: string | null, x: number, y: number, z: number]> = {
       hips: [null, 0, 0.94, 0],
       spine: ["hips", 0, 1.02, 0],
@@ -92,11 +86,8 @@ export class Figure {
     for (const [geometry, material] of [
       [parts.body, look.body],
       [parts.shorts, look.shorts],
-      [parts.shirt, look.shirt],
     ] as const) {
-      if (!material) continue;
       const mesh = new THREE.SkinnedMesh(geometry, material);
-      mesh.castShadow = true;
       mesh.frustumCulled = false;
       this.root.add(mesh);
       mesh.bind(skeleton, new THREE.Matrix4());
@@ -106,8 +97,8 @@ export class Figure {
       ["L", 1],
       ["R", -1],
     ] as const) {
+      if (!look.hands) break;
       const hand = new THREE.Mesh(look.pads ? parts.pad : parts.glove, look.hands);
-      hand.castShadow = true;
       hand.position.set(
         (REST.wrist[0] - REST.elbow[0]) * sign,
         REST.wrist[1] - REST.elbow[1],
@@ -141,22 +132,65 @@ export class Figure {
     this.bend("elbowL", "armL", at("lE"), 0, false);
     this.bend("elbowR", "armR", at("rE"), 0, false);
 
-    let reach = 0;
     const leg = (side: "L" | "R", x: number, z: number, k: number) => {
       this.bend(`hip${side}`, `leg${side}`, x, z, true);
       this.bend(`knee${side}`, `leg${side}`, k, 0, false);
       const flat = Math.max(-0.7, Math.min(0.7, -(x + k)));
       this.bend(`ankle${side}`, `leg${side}`, flat, 0, false);
-      reach = Math.max(reach, (THIGH * Math.cos(x) + SHIN * Math.cos(x + k)) * Math.cos(z));
+      return (THIGH * Math.cos(x) + SHIN * Math.cos(x + k)) * Math.cos(z);
     };
-    leg("L", at("lHx"), at("lHz"), at("lK"));
-    leg("R", at("rHx"), at("rHz"), at("rK"));
+    const left = leg("L", at("lHx"), at("lHz"), at("lK"));
+    const right = leg("R", at("rHx"), at("rHz"), at("rK"));
     // Whichever foot is lower stands on the floor.
-    this.bones.get("hips")!.position.y = reach + 0.075 + at("lift");
+    this.bones.get("hips")!.position.y = larger(left, right) + 0.06 + at("lift");
+  }
+
+  /** Where a joint is in the scene. Correct after the figure has been drawn or updated. */
+  place(joint: (typeof BONES)[number], out: THREE.Vector3) {
+    return out.setFromMatrixPosition(this.bones.get(joint)!.matrixWorld);
+  }
+
+  /** The middle of a fist, measured from the figure's own feet. */
+  fist(side: "L" | "R", out: THREE.Vector3) {
+    this.root.updateMatrixWorld(true);
+    const s = side === "L" ? 1 : -1;
+    out.set(
+      (REST.wrist[0] - REST.elbow[0]) * 1.16 * s,
+      (REST.wrist[1] - REST.elbow[1]) * 1.16,
+      REST.wrist[2] - REST.elbow[2],
+    );
+    return this.root.worldToLocal(this.bones.get(`elbow${side}`)!.localToWorld(out));
   }
 }
 
 /* ------------------------------- movements ------------------------------- */
+
+/** 0→1 that starts and stops without any jerk. */
+const soft = (x: number) => {
+  const k = Math.max(0, Math.min(1, x));
+  return k * k * k * (k * (k * 6 - 15) + 10);
+};
+/** Rises to 1 and comes back while x goes from 0 to 1. */
+const bump = (x: number, peak = 0.42) => (x < peak ? soft(x / peak) : soft((1 - x) / (1 - peak)));
+/** Soft version of Math.max(0, x). */
+const above = (x: number, edge = 0.012) => (x + Math.hypot(x, edge)) / 2;
+
+/** Bends both legs so that the hips drop by the given number of metres. */
+function crouch(p: Pose, drop: number) {
+  const knee = 2 * Math.acos(1 - Math.min(0.8, drop) / (THIGH + SHIN));
+  p[J.lHx] = (p[J.lHx] ?? 0) - knee / 2;
+  p[J.rHx] = (p[J.rHx] ?? 0) - knee / 2;
+  p[J.lK] = (p[J.lK] ?? 0) + knee;
+  p[J.rK] = (p[J.rK] ?? 0) + knee;
+  return p;
+}
+
+/** The body travels along a pure wave: above zero it flies, below zero the knees absorb it. */
+function bounce(p: Pose, height: number) {
+  const air = above(height);
+  p[J.lift] = air;
+  return crouch(p, 0.025 + air - height);
+}
 
 const GUARD = pose({
   lean: 0.2, twist: -0.35, head: 0.12,
@@ -185,56 +219,62 @@ HOOK[J.lSx] = -1.35;
 HOOK[J.lSz] = 0.75;
 HOOK[J.lE] = -1.45;
 
-const snap = (x: number) => (x < 0 || x > 1 ? 0 : Math.sin(Math.PI * Math.pow(x, 0.6)));
-
 export interface Beat {
   pose: Pose;
   /** 0 at rest, 1 at full extension */
   hit: number;
 }
 
-/** Jab, cross, hook, breathe. */
+const ROUND = 3.2;
+const TURN = (Math.PI * 2) / ROUND;
+
+/** Jab, cross, hook, breathe, jab. Every wave fits the round, so the loop has no seam. */
 export function boxing(t: number): Beat {
-  const loop = ((t % 2.6) + 2.6) % 2.6;
-  const jab = snap((loop - 0.1) / 0.36);
-  const cross = snap((loop - 0.5) / 0.4);
-  const hook = snap((loop - 0.98) / 0.44);
-  const jab2 = snap((loop - 1.8) / 0.36);
-  let p = blend(GUARD, JAB, Math.max(jab, jab2));
+  const loop = ((t % ROUND) + ROUND) % ROUND;
+  const jab = bump((loop - 0.1) / 0.56);
+  const cross = bump((loop - 0.52) / 0.62);
+  const hook = bump((loop - 1) / 0.72);
+  const jab2 = bump((loop - 2.2) / 0.58);
+  let p = blend(GUARD, JAB, 1 - (1 - jab) * (1 - jab2));
   p = blend(p, CROSS, cross);
   p = blend(p, HOOK, hook);
-  const bob = Math.sin(t * 7.2);
-  p[J.lK] = (p[J.lK] ?? 0) + bob * 0.06;
-  p[J.rK] = (p[J.rK] ?? 0) + bob * 0.06;
-  p[J.side] = Math.sin(t * 2.4) * 0.05;
-  return { pose: p, hit: Math.max(jab, cross, hook, jab2) };
+  p[J.side] = Math.sin(t * TURN) * 0.05;
+  p[J.lean] = (p[J.lean] ?? 0) + Math.sin(t * TURN * 2) * 0.03;
+  crouch(p, 0.014 + Math.sin(t * TURN * 4) * 0.013);
+  return { pose: p, hit: 1 - (1 - jab) * (1 - cross) * (1 - hook) * (1 - jab2) };
 }
 
 /** Coach catching punches on the pads. */
 export function padWork(t: number): Pose {
-  const { hit } = boxing(t);
-  const give = hit * 0.14;
+  const { hit } = boxing(t - 0.03);
+  const give = hit * 0.16;
   const p = pose({
-    lean: 0.1, twist: Math.sin(t * 2.4) * 0.12, head: 0.08,
+    lean: 0.1 - hit * 0.05, twist: Math.sin(t * TURN) * 0.12, head: 0.08,
     lSx: -0.85 + give, lSz: 0.1, lE: -1.45 - give,
     rSx: -0.85 + give, rSz: -0.1, rE: -1.45 - give,
     lHx: -0.32, lHz: 0.12, lK: 0.36,
     rHx: 0.2, rHz: -0.14, rK: 0.36,
   }); // prettier-ignore
-  return p;
+  return crouch(p, 0.014 + Math.sin(t * TURN * 4 + 1) * 0.013);
 }
 
 export function walking(phase: number): Pose {
   const s = Math.sin(phase);
   const c = Math.cos(phase);
   return pose({
-    lean: 0.1, twist: s * 0.14, head: 0.16,
-    lSx: s * 0.42 - 0.1, lSz: 0.12, lE: -0.7,
-    rSx: -s * 0.42 - 0.1, rSz: -0.12, rE: -0.7,
-    lHx: -s * 0.5, lK: 0.12 + Math.max(0, c) * 0.75,
-    rHx: s * 0.5, rK: 0.12 + Math.max(0, -c) * 0.75,
+    lean: 0.08, twist: s * 0.16, side: c * 0.03, head: 0.14,
+    lSx: s * 0.4 - 0.1, lSz: 0.12, lE: -0.7 + s * 0.15,
+    rSx: -s * 0.4 - 0.1, rSz: -0.12, rE: -0.7 - s * 0.15,
+    lHx: -s * 0.46 - 0.05, lK: 0.14 + ((1 + c) / 2) ** 2 * 0.8,
+    rHx: s * 0.46 - 0.05, rK: 0.14 + ((1 - c) / 2) ** 2 * 0.8,
   }); // prettier-ignore
 }
+
+export const STEP_UP = pose({
+  lean: 0.38, head: -0.1,
+  lSx: -0.9, lSz: 0.2, lE: -0.7, rSx: 0.3, rSz: -0.2, rE: -0.9,
+  lHx: -1.25, lK: 1.25, rHx: 0.08, rK: 0.1,
+}); // prettier-ignore
 
 /** Folded between the ropes: chest low, one leg through first. */
 export const THROUGH_ROPES = pose({
@@ -257,37 +297,52 @@ export const RAISING = pose({
 }); // prettier-ignore
 
 export function cheering(t: number): Pose {
-  const k = Math.sin(t * 6);
-  return pose({
-    lean: -0.05, head: -0.15,
-    lSx: -2.7 + k * 0.18, lSz: 0.3, lE: -0.4, rSx: -2.7 - k * 0.18, rSz: -0.3, rE: -0.4,
-    lHz: 0.12, rHz: -0.12, lift: Math.max(0, k) * 0.06,
+  const k = Math.sin(t * 5);
+  const p = pose({
+    lean: -0.05, side: Math.sin(t * 2.5) * 0.06, head: -0.15,
+    lSx: -2.7 + k * 0.16, lSz: 0.3, lE: -0.4 - k * 0.12,
+    rSx: -2.7 - k * 0.16, rSz: -0.3, rE: -0.4 + k * 0.12,
+    lHz: 0.12, rHz: -0.12,
   }); // prettier-ignore
+  return bounce(p, Math.cos(t * 5) * 0.03);
 }
 
+/** Two light hops per swing: feet travel while the body is in the air. */
 export function jumpingJack(t: number): Pose {
-  const k = (1 - Math.cos(t * 6.4)) / 2;
-  return pose({
-    lSx: -0.1, lSz: 0.15 + k * 2.6, lE: -0.25, rSx: -0.1, rSz: -0.15 - k * 2.6, rE: -0.25,
-    lHz: 0.04 + k * 0.42, lK: 0.08, rHz: -0.04 - k * 0.42, rK: 0.08,
-    lift: Math.abs(Math.sin(t * 6.4)) * 0.09,
+  const w = t * 5.2;
+  const k = (1 - Math.cos(w)) / 2;
+  const late = (1 - Math.cos(w - 0.25)) / 2;
+  const p = pose({
+    head: -0.05 * k,
+    lSx: -0.12, lSz: 0.16 + k * 2.55, lE: -0.2 - late * 0.3,
+    rSx: -0.12, rSz: -0.16 - k * 2.55, rE: -0.2 - late * 0.3,
+    lHz: 0.05 + k * 0.38, rHz: -0.05 - k * 0.38,
   }); // prettier-ignore
+  return bounce(p, -Math.cos(w * 2) * 0.045);
 }
+
+/** Turns of the skipping rope, in radians per second. The rope is under the feet at 0. */
+export const ROPE_SPEED = 10.6;
 
 export function skipping(t: number): Pose {
-  const up = Math.abs(Math.sin(t * 6.8));
-  return pose({
-    lean: 0.05,
-    lSx: 0.05, lSz: 0.3, lE: -1.2, rSx: 0.05, rSz: -0.3, rE: -1.2,
-    lHx: -0.18, lK: 0.36, rHx: -0.08, rK: 0.42, lift: up * 0.12,
+  const w = t * ROPE_SPEED;
+  const wrist = Math.sin(w) * 0.09;
+  const p = pose({
+    lean: 0.05, side: Math.sin(w / 2) * 0.025, head: 0.04,
+    lSx: 0.22 + Math.cos(w) * 0.04, lSz: 0.34, lE: -1.32 + wrist,
+    rSx: 0.22 + Math.cos(w) * 0.04, rSz: -0.34, rE: -1.32 + wrist,
+    lHz: 0.03, rHz: -0.03,
   }); // prettier-ignore
+  return bounce(p, Math.cos(w) * 0.075);
 }
 
 export function squatting(t: number): Pose {
-  const k = (1 - Math.cos(t * 2.6)) / 2;
-  return pose({
-    lean: 0.12 + k * 0.5, head: -k * 0.3,
-    lSx: -0.5 - k, lSz: 0.1, lE: -1.5 + k * 0.4, rSx: -0.5 - k, rSz: -0.1, rE: -1.5 + k * 0.4,
-    lHx: -k * 1.35, lHz: 0.2, lK: 0.05 + k * 1.75, rHx: -k * 1.35, rHz: -0.2, rK: 0.05 + k * 1.75,
+  const k = (1 - Math.cos(t * 2.1)) / 2;
+  const p = pose({
+    lean: 0.08 + k * 0.5, head: -k * 0.32,
+    lSx: -0.5 - k * 0.95, lSz: 0.12, lE: -1.5 + k * 0.7,
+    rSx: -0.5 - k * 0.95, rSz: -0.12, rE: -1.5 + k * 0.7,
+    lHz: 0.2, rHz: -0.2,
   }); // prettier-ignore
+  return crouch(p, 0.01 + k * 0.33);
 }

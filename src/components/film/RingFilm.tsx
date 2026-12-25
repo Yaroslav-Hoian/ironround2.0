@@ -4,7 +4,8 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PunchCounter } from "@/components/site/PunchCounter";
 import { cn } from "@/lib/utils";
-import poster from "@/assets/ring.webp";
+import posterTall from "@/assets/film-tall.webp";
+import posterWide from "@/assets/film-wide.webp";
 
 const heroStats = [
   { target: 10, suffix: "+", label: "років досвіду" },
@@ -135,6 +136,17 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
   },
 ];
 
+/** Resolves once the page has loaded and the browser has nothing urgent to do. */
+const calm = () =>
+  new Promise<void>((resolve) => {
+    const idle = () => {
+      if ("requestIdleCallback" in window) requestIdleCallback(() => resolve(), { timeout: 800 });
+      else setTimeout(resolve, 100);
+    };
+    if (document.readyState === "complete") idle();
+    else window.addEventListener("load", idle, { once: true });
+  });
+
 /** Opening scroll film: a fighter walks out of the dark, trains, and wins. */
 export function RingFilm() {
   const section = useRef<HTMLElement>(null);
@@ -183,11 +195,11 @@ export function RingFilm() {
       shown = shown < 0 ? goal : shown + (goal - shown) * (1 - Math.exp(-step * 7));
       paintCaptions(shown);
       film?.render(shown, now / 1000);
-      // A weak video card: after a second and a half of slow frames, draw less.
+      // A slow device: after a second of heavy frames, draw with fewer dots.
       if (film && canSimplify && step < 0.1) {
-        slow = slow * 0.96 + step * 0.04;
+        slow = slow * 0.95 + step * 0.05;
         watched += 1;
-        if (watched > 90 && slow > 0.026) {
+        if (watched > 50 && slow > 0.024) {
           canSimplify = film.simplify();
           watched = 0;
           slow = 0.016;
@@ -220,12 +232,17 @@ export function RingFilm() {
 
     void (async () => {
       try {
-        const [{ createFilm }] = await Promise.all([
+        // The page becomes usable first; until then the picture stands in for the film.
+        await calm();
+        if (stopped) return;
+        const [{ createFilm }, parts] = await Promise.all([
           import("@/components/film/scene"),
+          import("@/components/film/body").then(({ loadBody }) => loadBody()),
           document.fonts.load("700 100px Sora", "IRON"),
+          document.fonts.load("700 100px Manrope", "ТРЕНЕР"),
         ]);
         if (stopped) return;
-        const ready = await createFilm(surface, window.innerWidth < 768);
+        const ready = await createFilm(surface, window.innerWidth < 768, parts);
         if (stopped) return ready.dispose();
         film = ready;
         fit();
@@ -249,12 +266,16 @@ export function RingFilm() {
   return (
     <section ref={section} id="home" className="film relative">
       <div className="film-stage sticky top-0 h-svh w-full overflow-hidden bg-background">
-        <img
-          src={poster}
-          alt=""
-          className="absolute inset-0 size-full object-cover opacity-25"
-          fetchPriority="high"
-        />
+        {/* The first frame of the film: seen at once, replaced by the live scene unnoticed. */}
+        <picture>
+          <source media="(orientation: portrait)" srcSet={posterTall} />
+          <img
+            src={posterWide}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+            fetchPriority="high"
+          />
+        </picture>
         <canvas
           ref={canvas}
           aria-hidden
