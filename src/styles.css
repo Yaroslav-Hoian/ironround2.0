@@ -553,3 +553,27 @@
     animation: none;
   }
 }
+
+/* ---------- "find it" quest: ring around the tapped place ---------- */
+
+.find-mark {
+  animation: find-mark 0.7s ease-out both;
+}
+@keyframes find-mark {
+  from {
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    scale: 1.25;
+    opacity: 0;
+  }
+}
+
+/* ---------- inside Telegram ---------- */
+
+html[data-telegram] {
+  overscroll-behavior: none;
+}

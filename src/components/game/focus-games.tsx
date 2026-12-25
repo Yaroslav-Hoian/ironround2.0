@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 const pick = (n: number) => Math.floor(Math.random() * n);
 
 /** Title, rules and a start button, shown before and after a round. */
-function Cover({
+export function Cover({
   title,
   text,
   button,
@@ -31,7 +31,7 @@ function Cover({
   );
 }
 
-function Status({ children }: { children: ReactNode }) {
+export function Status({ children }: { children: ReactNode }) {
   return <p className="mt-4 text-sm text-muted-foreground">{children}</p>;
 }
 

@@ -34,6 +34,7 @@ let parts: ReturnType<typeof buildBody> | null = null;
 export interface FigureLook {
   body: THREE.Material;
   shorts: THREE.Material;
+  shirt?: THREE.Material;
   hands: THREE.Material;
   pads?: boolean;
 }
@@ -91,7 +92,9 @@ export class Figure {
     for (const [geometry, material] of [
       [parts.body, look.body],
       [parts.shorts, look.shorts],
+      [parts.shirt, look.shirt],
     ] as const) {
+      if (!material) continue;
       const mesh = new THREE.SkinnedMesh(geometry, material);
       mesh.castShadow = true;
       mesh.frustumCulled = false;
@@ -232,12 +235,6 @@ export function walking(phase: number): Pose {
     rHx: s * 0.5, rK: 0.12 + Math.max(0, -c) * 0.75,
   }); // prettier-ignore
 }
-
-export const STEP_UP = pose({
-  lean: 0.38, head: -0.1,
-  lSx: -0.9, lSz: 0.2, lE: -0.7, rSx: 0.3, rSz: -0.2, rE: -0.9,
-  lHx: -1.25, lK: 1.25, rHx: 0.08, rK: 0.1,
-}); // prettier-ignore
 
 /** Folded between the ropes: chest low, one leg through first. */
 export const THROUGH_ROPES = pose({

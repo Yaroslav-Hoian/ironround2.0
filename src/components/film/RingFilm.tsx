@@ -152,6 +152,9 @@ export function RingFilm() {
     let onScreen = true;
     let shown = -1;
     let last = 0;
+    let slow = 0.016;
+    let watched = 0;
+    let canSimplify = true;
 
     const scrolled = () => {
       const room = root.offsetHeight - window.innerHeight;
@@ -180,6 +183,16 @@ export function RingFilm() {
       shown = shown < 0 ? goal : shown + (goal - shown) * (1 - Math.exp(-step * 7));
       paintCaptions(shown);
       film?.render(shown, now / 1000);
+      // A weak video card: after a second and a half of slow frames, draw less.
+      if (film && canSimplify && step < 0.1) {
+        slow = slow * 0.96 + step * 0.04;
+        watched += 1;
+        if (watched > 90 && slow > 0.026) {
+          canSimplify = film.simplify();
+          watched = 0;
+          slow = 0.016;
+        }
+      }
       frame = requestAnimationFrame(loop);
     };
     const wake = () => {
@@ -212,7 +225,9 @@ export function RingFilm() {
           document.fonts.load("700 100px Sora", "IRON"),
         ]);
         if (stopped) return;
-        film = createFilm(surface, window.innerWidth < 768);
+        const ready = await createFilm(surface, window.innerWidth < 768);
+        if (stopped) return ready.dispose();
+        film = ready;
         fit();
         surface.style.opacity = "1";
       } catch (error) {

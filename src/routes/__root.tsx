@@ -8,7 +8,9 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
+import { startTelegram } from "@/lib/telegram";
 import { supabase } from "@/integrations/supabase/client";
 
 import displayFont from "@/assets/fonts/sora-700.woff2?url";
@@ -136,6 +138,22 @@ function RootComponent() {
     });
     return () => subscription.unsubscribe();
   }, [queryClient, router]);
+
+  useEffect(() => {
+    void startTelegram(
+      {
+        path: () => router.state.location.pathname,
+        back: () => {
+          if (router.history.canGoBack()) router.history.back();
+          else void router.navigate({ to: "/" });
+        },
+        onChange: (run) => {
+          router.subscribe("onResolved", run);
+        },
+      },
+      () => toast.success("Вітаємо! Кабінет уже відкрито."),
+    );
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

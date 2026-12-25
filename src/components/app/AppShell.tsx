@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { TelegramPrompt } from "@/components/app/TelegramConnect";
 import { CountUp } from "@/components/app/motion";
 import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -41,7 +42,7 @@ export function AppShell({
   action?: ReactNode;
   children: ReactNode;
 }) {
-  const { profile, isTrainer } = useCurrentUser();
+  const { userId, profile, isTrainer } = useCurrentUser();
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -128,6 +129,7 @@ export function AppShell({
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+          {userId && <TelegramPrompt userId={userId} />}
           {children}
         </main>
       </div>

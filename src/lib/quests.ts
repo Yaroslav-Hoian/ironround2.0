@@ -1,16 +1,30 @@
 import { useSyncExternalStore } from "react";
 
 /** Warm-up games on the landing page. Results live only in this browser (localStorage). */
-export type QuestId = "bag" | "reaction" | "combo" | "targets" | "slip" | "memory" | "quiz";
+export type QuestId =
+  "bag" | "reaction" | "combo" | "targets" | "slip" | "memory" | "find" | "count" | "quiz";
 type ScoredGame = Exclude<QuestId, "quiz">;
 
-const ids: QuestId[] = ["bag", "reaction", "combo", "targets", "slip", "memory", "quiz"];
+const ids: QuestId[] = [
+  "bag",
+  "reaction",
+  "combo",
+  "targets",
+  "slip",
+  "memory",
+  "find",
+  "count",
+  "quiz",
+];
 
 interface QuestState {
   done: QuestId[];
   best: Partial<Record<ScoredGame, number>>;
   sound: boolean;
 }
+
+/** Games where a smaller number is a better result. */
+const lowerWins: ScoredGame[] = ["reaction", "find", "count"];
 
 const KEY = "ironround-warmup";
 const initial: QuestState = { done: [], best: {}, sound: false };
@@ -68,7 +82,7 @@ export function saveBest(game: ScoredGame, value: number) {
   const current = getQuests();
   const previous = current.best[game];
   const better =
-    previous === undefined || (game === "reaction" ? value < previous : value > previous);
+    previous === undefined || (lowerWins.includes(game) ? value < previous : value > previous);
   if (better) update({ ...current, best: { ...current.best, [game]: value } });
 }
 

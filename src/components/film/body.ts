@@ -85,7 +85,8 @@ const bodyField = mirrored(
       ellipsoid([0, 1.638, 0.048], [0.05, 0.05, 0.055]),
       ellipsoid([0, 1.735, -0.008], [0.083, 0.078, 0.098]),
       ellipsoid([0, 1.678, 0.112], [0.011, 0.02, 0.016]),
-      ellipsoid([0.2, 1.418, -0.005], [0.07, 0.076, 0.07]),
+      ellipsoid([0.081, 1.69, -0.008], [0.013, 0.03, 0.019]),
+      ellipsoid([0.196, 1.415, -0.005], [0.066, 0.072, 0.066]),
       cone(shoulder, elbow, 0.055, 0.041),
       ellipsoid(lerp3(shoulder, elbow, 0.55, 0.018), [0.044, 0.07, 0.042]),
       ellipsoid(lerp3(shoulder, elbow, 0.45, -0.022), [0.042, 0.08, 0.04]),
@@ -110,6 +111,22 @@ const shortsField = mirrored((x, y, z) => {
   );
   return Math.max(cloth, 0.655 - y, y - 1.06);
 });
+
+/** A loose T-shirt that hangs over the shorts, with a round neck and short sleeves. */
+const shirtVolume = melt(
+  [
+    ellipsoid([0, 0.9, 0], [0.235, 0.26, 0.17]),
+    ellipsoid([0, 1.1, 0.002], [0.184, 0.18, 0.138]),
+    ellipsoid([0, 1.28, 0], [0.188, 0.19, 0.138]),
+    ellipsoid([0.075, 1.35, 0.05], [0.1, 0.08, 0.07]),
+    ellipsoid([0.1, 1.3, -0.045], [0.098, 0.16, 0.084]),
+    cone([0, 1.462, -0.026], [0.15, 1.436, -0.015], 0.07, 0.066),
+    ellipsoid([0.197, 1.42, -0.005], [0.078, 0.082, 0.08]),
+    cone(shoulder, lerp3(shoulder, elbow, 0.68), 0.068, 0.073),
+  ],
+  0.06,
+);
+const shirtField = mirrored((x, y, z) => Math.max(shirtVolume(x, y, z), 0.875 - y));
 
 /* ---------------------- surface from volume (surface nets) ---------------------- */
 
@@ -275,6 +292,7 @@ export function buildBody(step: number) {
   return {
     body: tieToBones(surface(bodyField, [-0.66, -0.06, -0.2], [0.66, 1.88, 0.24], step)),
     shorts: tieToBones(surface(shortsField, [-0.34, 0.6, -0.2], [0.34, 1.12, 0.2], step)),
+    shirt: tieToBones(surface(shirtField, [-0.46, 0.83, -0.22], [0.46, 1.6, 0.22], step)),
     glove: surface(glove, ...hand, 0.016),
     pad: surface(pad, ...hand, 0.016),
   };

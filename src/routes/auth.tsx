@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getRole } from "@/services/api";
 import { isValidPhone, normalizePhone, PHONE_HINT, PHONE_PLACEHOLDER } from "@/lib/phone";
+import { signInWithTelegram, telegramProblem, useInTelegram } from "@/lib/telegram";
 import { LoginBag, type LoginBagHandle } from "@/components/site/LoginBag";
 import { RopeDivider } from "@/components/site/RopeDivider";
 import { Snowfall } from "@/components/site/Snowfall";
@@ -56,6 +57,7 @@ function AuthPage() {
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
+  const inTelegram = useInTelegram();
   const bag = useRef<LoginBagHandle>(null);
 
   const onForgot = async (e: React.FormEvent) => {
@@ -92,6 +94,23 @@ function AuthPage() {
       if (data.session) void goToCabinet(data.session.user.id);
     });
   }, []);
+
+  // Signing in through Telegram may finish while this page is already open.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session) {
+        window.setTimeout(() => void goToCabinet(session.user.id), 0);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const onTelegram = async () => {
+    setPending(true);
+    const result = await signInWithTelegram();
+    setPending(false);
+    if (result !== "ok") toast.error(telegramProblem(result));
+  };
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -175,9 +194,6 @@ function AuthPage() {
               <div className="logo text-2xl">
                 Iron<span className="text-primary">Round</span>
               </div>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Один вхід для клієнтів і тренера: кабінет відкриється сам.
-              </p>
             </div>
             <LoginBag ref={bag} />
           </div>
@@ -237,6 +253,7 @@ function AuthPage() {
               <p className="mt-2 text-sm text-muted-foreground">
                 Ми надіслали лист на вашу адресу. Перейдіть за посиланням у листі, щоб завершити
                 реєстрацію та увійти.
+                {inTelegram && " Після цього повернись сюди, у бот, і увійди."}
               </p>
               <Button
                 variant="secondary"
@@ -289,6 +306,18 @@ function AuthPage() {
                   <Button type="submit" size="lg" className="w-full" disabled={pending}>
                     {pending && <Loader2 className="mr-2 size-4 animate-spin" />} Увійти
                   </Button>
+                  {inTelegram && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      className="w-full"
+                      disabled={pending}
+                      onClick={onTelegram}
+                    >
+                      <Send /> Увійти через Telegram
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
