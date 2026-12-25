@@ -2,20 +2,10 @@ import { useSyncExternalStore } from "react";
 
 /** Warm-up games on the landing page. Results live only in this browser (localStorage). */
 export type QuestId =
-  "bag" | "reaction" | "combo" | "targets" | "slip" | "memory" | "find" | "count" | "quiz";
+  "bag" | "reaction" | "combo" | "targets" | "slip" | "memory" | "count" | "quiz";
 type ScoredGame = Exclude<QuestId, "quiz">;
 
-const ids: QuestId[] = [
-  "bag",
-  "reaction",
-  "combo",
-  "targets",
-  "slip",
-  "memory",
-  "find",
-  "count",
-  "quiz",
-];
+const ids: QuestId[] = ["bag", "reaction", "combo", "targets", "slip", "memory", "count", "quiz"];
 
 interface QuestState {
   done: QuestId[];
@@ -24,7 +14,7 @@ interface QuestState {
 }
 
 /** Games where a smaller number is a better result. */
-const lowerWins: ScoredGame[] = ["reaction", "find", "count"];
+const lowerWins: ScoredGame[] = ["reaction", "count"];
 
 const KEY = "ironround-warmup";
 const initial: QuestState = { done: [], best: {}, sound: false };

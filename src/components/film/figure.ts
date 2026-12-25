@@ -37,6 +37,12 @@ export interface FigureLook {
   pads?: boolean;
 }
 
+/** 0→1 that starts and stops without any jerk. */
+const soft = (x: number) => {
+  const k = Math.max(0, Math.min(1, x));
+  return k * k * k * (k * (k * 6 - 15) + 10);
+};
+
 const turn = new THREE.Quaternion();
 const euler = new THREE.Euler();
 const Z = new THREE.Vector3(0, 0, 1);
@@ -47,6 +53,8 @@ export class Figure {
   readonly root = new THREE.Group();
   private readonly bones = new Map<string, THREE.Bone>();
   private readonly rest: Record<string, THREE.Quaternion> = {};
+  /** Focus mitts, which the coach keeps upright whatever the arms do. */
+  private readonly mitts: Partial<Record<"L" | "R", THREE.Object3D>> = {};
 
   constructor(parts: BodyParts, look: FigureLook, scale = 1) {
     const joints: Record<string, [parent: string | null, x: number, y: number, z: number]> = {
@@ -67,6 +75,9 @@ export class Figure {
       put("hip", "hips", REST.hip);
       put("knee", `hip${name}`, REST.knee);
       put("ankle", `knee${name}`, REST.ankle);
+      for (const joint of ["shoulder", "elbow", "hip", "knee"]) {
+        joints[`${joint}Half${name}`] = joints[joint + name]!;
+      }
       this.rest[`arm${name}`] = new THREE.Quaternion().setFromAxisAngle(Z, ARM_REST * sign);
       this.rest[`leg${name}`] = new THREE.Quaternion().setFromAxisAngle(Z, LEG_REST * sign);
     }
@@ -105,20 +116,31 @@ export class Figure {
         REST.wrist[2] - REST.elbow[2],
       );
       hand.quaternion.copy(this.rest[`arm${name}`]!);
-      if (look.pads) hand.scale.setScalar(1.12);
+      if (look.pads) {
+        hand.scale.setScalar(1.12);
+        this.mitts[name] = hand;
+      }
       this.bones.get(`elbow${name}`)!.add(hand);
     }
     this.root.scale.setScalar(scale);
   }
 
   /** Turns a joint as if the limb hung straight down, whatever pose it was modelled in. */
-  private bend(joint: string, limb: string, x: number, z: number, first: boolean) {
-    const rest = this.rest[limb]!;
-    const bone = this.bones.get(joint)!;
-    turn.setFromEuler(euler.set(x, 0, z));
-    if (first) bone.quaternion.copy(turn);
-    else bone.quaternion.copy(rest).multiply(turn);
-    bone.quaternion.multiply(turn.copy(rest).invert());
+  private bend(name: string, side: string, limb: string, x: number, z: number, first: boolean) {
+    const rest = this.rest[limb + side]!;
+    const apply = (bone: THREE.Bone | undefined, part: number) => {
+      if (!bone) return;
+      bone.quaternion.setFromEuler(euler.set(x * part, 0, z * part));
+      if (first) turn.identity().slerp(rest, part);
+      else {
+        bone.quaternion.premultiply(rest);
+        turn.copy(rest);
+      }
+      bone.quaternion.multiply(turn.invert());
+    };
+    apply(this.bones.get(name + side), 1);
+    // The helper in the joint turns half-way: the skin bends in an arc instead of a crease.
+    apply(this.bones.get(`${name}Half${side}`), 0.5);
   }
 
   set(p: Pose) {
@@ -127,22 +149,33 @@ export class Figure {
     this.bones.get("spine")!.rotation.set(...half);
     this.bones.get("chest")!.rotation.set(...half);
     this.bones.get("head")!.rotation.set(at("head"), -at("twist") * 0.7, 0);
-    this.bend("shoulderL", "armL", at("lSx"), at("lSz"), true);
-    this.bend("shoulderR", "armR", at("rSx"), at("rSz"), true);
-    this.bend("elbowL", "armL", at("lE"), 0, false);
-    this.bend("elbowR", "armR", at("rE"), 0, false);
+    const lift = at("lift");
+
+    const arm = (side: "L" | "R", x: number, z: number, elbow: number) => {
+      this.bend("shoulder", side, "arm", x, z, true);
+      this.bend("elbow", side, "arm", elbow, 0, false);
+      const mitt = this.mitts[side];
+      if (!mitt) return;
+      const pitch = -(x + elbow + at("lean"));
+      const raised = soft((pitch - 0.9) / 0.8);
+      turn.setFromEuler(euler.set((pitch - Math.PI) * raised, 0, 0));
+      mitt.quaternion.copy(this.rest[`arm${side}`]!).multiply(turn);
+    };
+    arm("L", at("lSx"), at("lSz"), at("lE"));
+    arm("R", at("rSx"), at("rSz"), at("rE"));
 
     const leg = (side: "L" | "R", x: number, z: number, k: number) => {
-      this.bend(`hip${side}`, `leg${side}`, x, z, true);
-      this.bend(`knee${side}`, `leg${side}`, k, 0, false);
-      const flat = Math.max(-0.7, Math.min(0.7, -(x + k)));
-      this.bend(`ankle${side}`, `leg${side}`, flat, 0, false);
+      this.bend("hip", side, "leg", x, z, true);
+      this.bend("knee", side, "leg", k, 0, false);
+      // Soles stay level with the floor; in a jump the toes point down.
+      const flat = Math.max(-0.9, Math.min(0.9, -(x + k))) + lift * 4;
+      this.bend("ankle", side, "leg", flat, 0, false);
       return (THIGH * Math.cos(x) + SHIN * Math.cos(x + k)) * Math.cos(z);
     };
     const left = leg("L", at("lHx"), at("lHz"), at("lK"));
     const right = leg("R", at("rHx"), at("rHz"), at("rK"));
     // Whichever foot is lower stands on the floor.
-    this.bones.get("hips")!.position.y = larger(left, right) + 0.06 + at("lift");
+    this.bones.get("hips")!.position.y = larger(left, right) + 0.06 + lift;
   }
 
   /** Where a joint is in the scene. Correct after the figure has been drawn or updated. */
@@ -165,11 +198,6 @@ export class Figure {
 
 /* ------------------------------- movements ------------------------------- */
 
-/** 0→1 that starts and stops without any jerk. */
-const soft = (x: number) => {
-  const k = Math.max(0, Math.min(1, x));
-  return k * k * k * (k * (k * 6 - 15) + 10);
-};
 /** Rises to 1 and comes back while x goes from 0 to 1. */
 const bump = (x: number, peak = 0.42) => (x < peak ? soft(x / peak) : soft((1 - x) / (1 - peak)));
 /** Soft version of Math.max(0, x). */
@@ -250,8 +278,8 @@ export function padWork(t: number): Pose {
   const give = hit * 0.16;
   const p = pose({
     lean: 0.1 - hit * 0.05, twist: Math.sin(t * TURN) * 0.12, head: 0.08,
-    lSx: -0.85 + give, lSz: 0.1, lE: -1.45 - give,
-    rSx: -0.85 + give, rSz: -0.1, rE: -1.45 - give,
+    lSx: -0.85 + give, lSz: 0.1, lE: -1.08 - give * 1.6,
+    rSx: -0.85 + give, rSz: -0.1, rE: -1.08 - give * 1.6,
     lHx: -0.32, lHz: 0.12, lK: 0.36,
     rHx: 0.2, rHz: -0.14, rK: 0.36,
   }); // prettier-ignore
@@ -276,6 +304,13 @@ export const STEP_UP = pose({
   lHx: -1.25, lK: 1.25, rHx: 0.08, rK: 0.1,
 }); // prettier-ignore
 
+/** The same step with the other leg. */
+export const STEP_UP_RIGHT = pose({
+  lean: 0.38, head: -0.1,
+  rSx: -0.9, rSz: -0.2, rE: -0.7, lSx: 0.3, lSz: 0.2, lE: -0.9,
+  rHx: -1.25, rK: 1.25, lHx: 0.08, lK: 0.1,
+}); // prettier-ignore
+
 /** Folded between the ropes: chest low, one leg through first. */
 export const THROUGH_ROPES = pose({
   lean: 1.15, twist: 0.25, head: -0.5,
@@ -295,6 +330,24 @@ export const RAISING = pose({
   rSx: -2.9, rSz: -0.2, rE: -0.15, lSx: -0.05, lSz: 0.14, lE: -0.2,
   lHz: 0.13, rHz: -0.13,
 }); // prettier-ignore
+
+/** Two people box by turns: while one attacks, the other hides behind the gloves and sways. */
+export function sparring(t: number, second: boolean): Pose {
+  const w = (Math.PI / ROUND) * t;
+  const attack = soft((Math.sin(w) * (second ? -1 : 1) * 1.6 + 1) / 2);
+  const sway = Math.sin(t * TURN * 2);
+  const cover = [...GUARD];
+  cover[J.lean] = 0.32;
+  cover[J.head] = 0.24;
+  cover[J.side] = sway * 0.2;
+  cover[J.twist] = -0.2 + sway * 0.18;
+  cover[J.lSx] = -1.05;
+  cover[J.lE] = -2.2;
+  cover[J.rSx] = -0.95;
+  cover[J.rE] = -2.25;
+  crouch(cover, 0.05 + Math.sin(t * TURN * 4) * 0.02);
+  return blend(cover, boxing(t).pose, attack);
+}
 
 export function cheering(t: number): Pose {
   const k = Math.sin(t * 5);

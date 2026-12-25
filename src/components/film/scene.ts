@@ -12,7 +12,9 @@ import {
   ROPE_SPEED,
   skipping,
   squatting,
+  sparring,
   STEP_UP,
+  STEP_UP_RIGHT,
   THROUGH_ROPES,
   VICTORY,
   walking,
@@ -22,6 +24,8 @@ import {
 const ORANGE = 0xff6a1a;
 const RING_Y = 1;
 const HALF = 3;
+/** Where along the front side the fighter climbs in. */
+const DOOR = -2.35;
 /** Dots per pixel, from sharp to light. A slow device steps down this list. */
 const SHARPNESS = [1.5, 1.1, 0.8];
 
@@ -49,9 +53,16 @@ const SHOTS: Shot[] = [
   [1, [0, 1.5, 5.1], [0, 2.25, 0]],
 ];
 
+interface Outfit {
+  boots: number;
+  /** A word on the chest and the back. With it the figure wears a T-shirt. */
+  print?: THREE.Texture;
+}
+
 /** Dark skin of a silhouette with light catching only its edges. */
-function silhouette(rim: number, strength: number, color = 0x070708, print?: THREE.Texture) {
+function silhouette(rim: number, strength: number, color = 0x070708, outfit?: Outfit) {
   const material = new THREE.MeshLambertMaterial({ color });
+  const print = outfit?.print;
   material.onBeforeCompile = (shader) => {
     shader.uniforms["uRim"] = { value: new THREE.Color(rim).multiplyScalar(strength) };
     shader.fragmentShader = shader.fragmentShader
@@ -62,38 +73,50 @@ function silhouette(rim: number, strength: number, color = 0x070708, print?: THR
         float edge = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
         totalEmissiveRadiance += uRim * edge;`,
       );
-    if (!print) return;
-    // The coach's vest: cut out of the body by height, with a word on the chest and the back.
-    shader.uniforms["uPrint"] = { value: print };
+    if (!outfit) return;
+    // Clothes are painted on the body by the place each point had before it moved.
+    shader.uniforms["uBoots"] = { value: new THREE.Color(outfit.boots) };
+    shader.uniforms["uPrint"] = { value: print ?? null };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRest;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;");
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nvarying vec3 vRest; uniform sampler2D uPrint;",
+        `#include <common>
+        varying vec3 vRest; uniform vec3 uBoots; ${print ? "uniform sampler2D uPrint;" : ""}`,
       )
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        float arm = length(vec2(abs(vRest.x) - 0.222, vRest.y - 1.4)) - 0.082;
-        float neck = length(vec2(vRest.x, vRest.y - 1.535)) - 0.092;
-        float vest = min(min(arm, neck), 0.172 + max(0.0, 1.36 - vRest.y) * 0.3 - abs(vRest.x));
-        vest = smoothstep(0.0, 0.004, vest) * step(vRest.y, 1.5);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.075, 0.006), vest);
+        float boot = 1.0 - smoothstep(0.235, 0.239, vRest.y);
+        float sole = 1.0 - smoothstep(0.02, 0.024, vRest.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uBoots, vec3(0.62), sole), boot);
+        ${
+          print
+            ? `float across = abs(vRest.x);
+        float sleeve = 0.15 - dot(vec2(across - 0.195, vRest.y - 1.42), vec2(0.644, -0.765));
+        float neck = length(vec2(vRest.x, (vRest.y - 1.56) * 0.9)) - 0.088;
+        float shirt = min(neck, max(0.2 - across, sleeve));
+        shirt = smoothstep(0.0, 0.004, shirt) * step(0.95, vRest.y) * step(vRest.y, 1.53);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.075, 0.006), shirt);
         float behind = step(vRest.z, 0.0);
-        vec2 at = vec2(vRest.x * mix(1.0, -1.0, behind), vRest.y - 1.3)
+        vec2 at = vec2(vRest.x * mix(1.0, -1.0, behind), vRest.y - 1.31)
           / vec2(0.31, 0.1066) + 0.5;
         vec2 inside = step(vec2(0.0), at) * step(at, vec2(1.0));
-        float ink = texture2D(uPrint, at).a * inside.x * inside.y * vest;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), ink);`,
-      )
-      .replace(
-        "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.5, 0.47, 0.43) * ink;",
+        float ink = texture2D(uPrint, at).a * inside.x * inside.y;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), ink);`
+            : ""
+        }`,
       );
+    if (!print) return;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.5, 0.47, 0.43) * ink;",
+    );
   };
-  material.customProgramCacheKey = () => (print ? "silhouette-vest" : "silhouette");
+  const kind = print ? "coach" : outfit ? "person" : "plain";
+  material.customProgramCacheKey = () => `silhouette-${kind}`;
   return material;
 }
 
@@ -201,21 +224,28 @@ export async function createFilm(
     c.stroke();
     wordmark(c, 512, 520, 210, "#141416");
   });
-  const apron = paintLogo(1024, 160, (c) => {
+  const paintApron = (middle: number) => (c: CanvasRenderingContext2D) => {
     c.fillStyle = "#0c0c0e";
     c.fillRect(0, 0, 1024, 160);
     c.fillStyle = "#ff6a1a";
     c.fillRect(0, 0, 1024, 7);
-    wordmark(c, 512, 88, 118, "#f4f2ee");
-  });
+    wordmark(c, middle, 88, 118, "#f4f2ee");
+  };
+  const apron = paintLogo(1024, 160, paintApron(512));
+  // On the front side the name moves aside, so the steps never cover it.
+  const frontApron = paintLogo(1024, 160, paintApron(620));
+  textures.push(frontApron);
 
   const side = HALF + 0.5;
-  const apronMaterial = new THREE.MeshLambertMaterial({
-    map: apron,
-    emissiveMap: apron,
-    emissive: 0xffffff,
-    emissiveIntensity: 0.2,
-  });
+  const [apronMaterial, frontMaterial] = [apron, frontApron].map(
+    (map) =>
+      new THREE.MeshLambertMaterial({
+        map,
+        emissiveMap: map,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.2,
+      }),
+  );
   const top = new THREE.MeshLambertMaterial({ map: canvasTop });
   const deck = add(new RoundedBoxGeometry(side * 2, RING_Y, side * 2, 5, 0.12), black, 0, 0.5, 0);
   (deck as THREE.Mesh).material = [
@@ -223,7 +253,7 @@ export async function createFilm(
     apronMaterial,
     top,
     black,
-    apronMaterial,
+    frontMaterial,
     apronMaterial,
   ] as unknown as THREE.Material;
 
@@ -258,8 +288,10 @@ export async function createFilm(
     for (const { geometry, rest, pull } of frontRopes) {
       const points = geometry.getAttribute("position");
       for (let i = 0; i < points.count; i += 1) {
-        const away = ((rest[i * 3] ?? 0) + 1.8) / 0.85;
-        points.setY(i, (rest[i * 3 + 1] ?? 0) + pull * gap * Math.exp(-away * away));
+        const away = ((rest[i * 3] ?? 0) - DOOR) / 0.7;
+        // Ends of the ropes are tied to the corners and never move.
+        const free = 1 - Math.abs((rest[i * 3] ?? 0) / HALF) ** 6;
+        points.setY(i, (rest[i * 3 + 1] ?? 0) + pull * gap * free * Math.exp(-away * away));
       }
       points.needsUpdate = true;
     }
@@ -294,7 +326,15 @@ export async function createFilm(
       add(padGeometry, x * z > 0 ? beam : white, x, RING_Y + 0.87, z);
     }
   }
-  add(new RoundedBoxGeometry(1.1, 0.5, 0.8, 4, 0.1), concrete, -1.8, 0.25, side + 0.42);
+  // Two steps by the corner, each a third of the ring's height.
+  add(new RoundedBoxGeometry(0.8, 0.34, 0.5, 4, 0.05), concrete, DOOR, 0.17, side + 0.68);
+  add(new RoundedBoxGeometry(0.8, 0.67, 0.46, 4, 0.05), concrete, DOOR, 0.335, side + 0.22);
+  for (const [height, z] of [
+    [0.345, 0.88],
+    [0.675, 0.4],
+  ] as const) {
+    add(new RoundedBoxGeometry(0.72, 0.02, 0.05, 2, 0.01), beam, DOOR, height, side + z);
+  }
 
   /* ---------------- light ---------------- */
 
@@ -453,17 +493,18 @@ export async function createFilm(
     c.fillText("ТРЕНЕР", 256, 94, 496);
   });
   textures.push(print);
-  const body = silhouette(0xffa566, 0.75);
-  const vest = silhouette(0xffa566, 0.75, 0x070708, print);
+  const body = silhouette(0xffa566, 0.75, 0x070708, { boots: 0x34343a });
+  const fighterBody = silhouette(0xffa566, 0.75, 0x070708, { boots: 0xa03a08 });
+  const coachBody = silhouette(0xffa566, 0.75, 0x070708, { boots: 0x34343a, print });
   const cloth = silhouette(0xffa566, 0.5, 0x0c0c0e);
   const orangeCloth = silhouette(0xffb27a, 0.45, 0x8a3206);
   const redGlove = silhouette(0xffb08a, 0.4, 0x9c1510);
   const orangeGlove = silhouette(0xffc79c, 0.4, 0xd24a08);
 
-  const fighter = new Figure(parts, { body, shorts: orangeCloth, hands: redGlove });
+  const fighter = new Figure(parts, { body: fighterBody, shorts: orangeCloth, hands: redGlove });
   const coach = new Figure(
     parts,
-    { body: vest, shorts: cloth, hands: orangeGlove, pads: true },
+    { body: coachBody, shorts: cloth, hands: orangeGlove, pads: true },
     1.03,
   );
   scene.add(fighter.root, coach.root);
@@ -473,6 +514,8 @@ export async function createFilm(
     offset: number;
     move: (t: number) => Pose;
     extra?: (t: number) => void;
+    /** Keeps training while the others celebrate. */
+    busy?: boolean;
   }
   const mates: Mate[] = [];
   const crowd = new THREE.Group();
@@ -569,15 +612,45 @@ export async function createFilm(
     });
     figure.root.add(pivot);
   };
-  skipper(4.6, 5.6, 0.5, 0.96);
+  skipper(5.3, 4.9, 0.5, 0.96);
   if (!small) skipper(-4.9, 5.4, -0.5, 1);
   join(-2.6, 6.2, 0.1, jumpingJack, 0.98);
-  join(2.2, 6.3, -0.1, jumpingJack, 1.01);
-  if (!small) {
-    join(0, -5.6, 0, (t) => boxing(t).pose, 1, undefined, true);
-    join(-3.2, -5.8, 0.4, squatting, 0.97);
-    join(3.2, -5.8, -0.4, squatting, 1.03);
+  join(3.3, 6.1, -0.1, jumpingJack, 1.01);
+
+  /* Behind the ring, on a low stage: two box with each other, one does squats. */
+  const STAGE = 0.7;
+  // Where the winner and the coach do not hide them in the last shot.
+  const pairAt = small ? 1.95 : 3.15;
+  // A narrow screen shows them at an angle, so that both fit.
+  const turned = small ? 0.9 : 0;
+  add(new RoundedBoxGeometry(9, STAGE, 3.2, 4, 0.1), concrete, 0, STAGE / 2, -6);
+  const onStage = (figure: Figure) => {
+    figure.root.position.y = STAGE;
+    const mate = mates[mates.length - 1];
+    if (mate) mate.busy = true;
+  };
+  for (const second of [false, true]) {
+    const partner = join(
+      0,
+      -6,
+      0,
+      (t) => sparring(t, second),
+      second ? 1.02 : 0.99,
+      (t) => {
+        // They circle slowly around the point between them, always face to face.
+        const angle = turned + Math.sin(t * 0.45) * (small ? 0.2 : 0.45) + (second ? Math.PI : 0);
+        const reach = 0.56 + Math.sin(t * 0.9) * 0.04;
+        partner.root.position.x = pairAt - Math.cos(angle) * reach;
+        partner.root.position.z = -6 + Math.sin(angle) * reach;
+        partner.root.rotation.y = Math.PI / 2 + angle;
+      },
+      true,
+    );
+    onStage(partner);
   }
+  // Partners share one clock.
+  mates[mates.length - 1]!.offset = mates[mates.length - 2]!.offset;
+  onStage(join(small ? -2.1 : -2.5, -5.9, 0.25, squatting, 1.02));
 
   /* Soft shadows: one wide spot under the body and a darker one under each foot. */
   const people = [fighter, coach, ...mates.map((mate) => mate.figure)];
@@ -623,31 +696,41 @@ export async function createFilm(
 
   /** Fighter's way from the dark to the centre of the ring, s = 0..1 */
   function entrance(s: number): { x: number; y: number; z: number; yaw: number; pose: Pose } {
-    if (s < 0.46) {
-      const k = s / 0.46;
-      const yaw = mix(Math.PI - 0.95, Math.PI, ease(k, 0.75, 1));
-      return { x: mix(-6.2, -1.8, k), y: 0, z: mix(8.6, 4.95, k), yaw, pose: walking(k * 24) };
+    if (s < 0.4) {
+      const k = s / 0.4;
+      const yaw = mix(Math.PI - 0.8, Math.PI, ease(k, 0.7, 1));
+      return { x: mix(-6.4, DOOR, k), y: 0, z: mix(8.8, 4.75, k), yaw, pose: walking(k * 24) };
     }
     const still = walking(24);
-    if (s < 0.58) {
-      const k = (s - 0.46) / 0.12;
-      const p = blend(still, STEP_UP, Math.sin(k * Math.PI));
-      return { x: -1.8, y: 0.5 * ease(k, 0.3, 0.9), z: mix(4.95, 3.95, k), yaw: Math.PI, pose: p };
-    }
-    if (s < 0.69) {
-      const k = (s - 0.58) / 0.11;
-      const p = blend(still, STEP_UP, Math.sin(k * Math.PI));
-      const y = 0.5 + 0.5 * ease(k, 0.3, 0.9);
-      return { x: -1.8, y, z: mix(3.95, 3.35, k), yaw: Math.PI, pose: p };
+    // Floor, first step, second step, ring: a new leg leads every time.
+    const height = [0, 0.34, 0.67, RING_Y];
+    const depth = [4.75, 4.2, 3.74, 3.32];
+    if (s < 0.7) {
+      const n = Math.min(2, Math.floor((s - 0.4) / 0.1));
+      const k = (s - 0.4 - n * 0.1) / 0.1;
+      const lead = n % 2 ? STEP_UP_RIGHT : STEP_UP;
+      return {
+        x: DOOR,
+        y: mix(height[n] ?? 0, height[n + 1] ?? 0, ease(k, 0.25, 0.85)),
+        z: mix(depth[n] ?? 0, depth[n + 1] ?? 0, ease(k, 0.05, 0.95)),
+        yaw: Math.PI,
+        pose: blend(still, lead, Math.sin(k * Math.PI) ** 2 * 0.8),
+      };
     }
     if (s < 0.86) {
-      const k = (s - 0.69) / 0.17;
-      const p = blend(still, THROUGH_ROPES, Math.sin(k * Math.PI));
-      return { x: -1.8, y: 1, z: mix(3.35, 2.45, k), yaw: Math.PI, pose: p };
+      const k = (s - 0.7) / 0.16;
+      const p = blend(still, THROUGH_ROPES, Math.sin(k * Math.PI) ** 2);
+      return { x: DOOR, y: RING_Y, z: mix(3.32, 2.4, ease(k, 0, 1)), yaw: Math.PI, pose: p };
     }
     const k = (s - 0.86) / 0.14;
-    const yaw = mix(Math.PI, Math.PI / 2, k);
-    return { x: mix(-1.8, -0.56, k), y: 1, z: mix(2.45, 0, k), yaw, pose: walking(24 + k * 9) };
+    const yaw = mix(Math.PI, Math.PI / 2, ease(k, 0, 0.8));
+    return {
+      x: mix(DOOR, -0.56, k),
+      y: RING_Y,
+      z: mix(2.4, 0, k),
+      yaw,
+      pose: walking(24 + k * 9),
+    };
   }
 
   function render(progress: number, seconds: number) {
@@ -717,13 +800,13 @@ export async function createFilm(
     fighter.set(blend(blend(way.pose, work.pose, start), VICTORY, win));
 
     const breathe = Math.sin(seconds * 1.8) * 0.02;
-    coach.root.position.set(mix(0.58, 0.42, win), RING_Y, mix(0, 0.4, win));
+    coach.root.position.set(mix(0.63, 0.42, win), RING_Y, mix(0, 0.4, win));
     coach.root.rotation.y = mix(-Math.PI / 2, 0, win);
     const waiting = padWork(0);
     waiting[0] = (waiting[0] ?? 0) + breathe;
     coach.set(blend(blend(waiting, padWork(seconds), start), RAISING, win));
 
-    const gap = Math.sin(clamp((s - 0.69) / 0.17) * Math.PI);
+    const gap = Math.sin(clamp((s - 0.69) / 0.18) * Math.PI) ** 2;
     openRopes(gap);
 
     /* group */
@@ -733,7 +816,7 @@ export async function createFilm(
       for (const mate of mates) {
         const t = seconds + mate.offset;
         const own = mate.move(t);
-        mate.figure.set(cheer > 0 ? blend(own, cheering(t), cheer) : own);
+        mate.figure.set(cheer > 0 && !mate.busy ? blend(own, cheering(t), cheer) : own);
         mate.extra?.(t);
       }
     }

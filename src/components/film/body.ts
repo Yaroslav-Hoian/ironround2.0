@@ -35,11 +35,19 @@ export const BONES = [
   "hipL",
   "kneeL",
   "ankleL",
+  "shoulderHalfL",
+  "elbowHalfL",
+  "hipHalfL",
+  "kneeHalfL",
   "shoulderR",
   "elbowR",
   "hipR",
   "kneeR",
   "ankleR",
+  "shoulderHalfR",
+  "elbowHalfR",
+  "hipHalfR",
+  "kneeHalfR",
 ] as const;
 
 export interface BodyParts {
