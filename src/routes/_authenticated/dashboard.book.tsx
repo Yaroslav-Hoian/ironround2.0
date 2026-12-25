@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -7,17 +7,22 @@ import { AppShell, EmptyState } from "@/components/app/AppShell";
 import { clientNav } from "@/components/app/navigation";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useBookingSettings, usePrimaryTrainer, useDaysOff } from "@/hooks/useData";
 import { bookedSlots, createBooking, updateProfile } from "@/services/api";
 import { formatPhone, isValidPhone, PHONE_HINT, PHONE_PLACEHOLDER } from "@/lib/phone";
 import { PhoneInput } from "@/components/app/PhoneInput";
 import { bookingEndTime, bookingSlots, filterPastSlots, isDayOff } from "@/lib/bookingSchedule";
+import { dayKey, formatDay } from "@/lib/date";
 import type { WorkoutType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/dashboard/book")({
+  validateSearch: (search: Record<string, unknown>): { date?: string } =>
+    typeof search["date"] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search["date"])
+      ? { date: search["date"] }
+      : {},
   head: () => ({ meta: [{ title: "Бронювання — IRON ROUND" }] }),
   component: BookPage,
 });
@@ -26,7 +31,8 @@ function BookPage() {
   const { userId, profile } = useCurrentUser();
   const trainer = usePrimaryTrainer();
   const settings = useBookingSettings(trainer.data);
-  const daysOff = useDaysOff(trainer.data);
+  const daysOff = useDaysOff(trainer.data ?? undefined);
+  const wanted = Route.useSearch().date;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -40,7 +46,9 @@ function BookPage() {
     [],
   );
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() =>
+    wanted && days.some((d) => dayKey(d) === wanted) ? wanted : dayKey(new Date()),
+  );
   const [slot, setSlot] = useState<string | null>(null);
   const [type, setType] = useState<WorkoutType>("individual");
   const [phone, setPhone] = useState("");
@@ -111,109 +119,88 @@ function BookPage() {
   }
 
   return (
-    <AppShell nav={clientNav} title="Забронювати">
-      <div className="space-y-6">
-        <div className="surface p-5">
-          <Label>Дата</Label>
-          <div className="mt-3 -mx-1 flex gap-2 overflow-x-auto px-1 pb-2">
-            {days.map((d) => {
-              const key = d.toISOString().slice(0, 10);
+    <AppShell nav={clientNav} title="Записатись">
+      <div className="mx-auto max-w-3xl space-y-9">
+        <Step n={1} title="Формат">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {formats.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                aria-pressed={type === f.value}
+                onClick={() => setType(f.value)}
+                className={cn(
+                  "flex cursor-pointer items-end justify-between rounded-xl border p-5 text-left transition-colors",
+                  type === f.value
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:border-primary/60",
+                )}
+              >
+                <span className="text-display text-2xl">{f.label}</span>
+                <span className="font-bold">{f.price}</span>
+              </button>
+            ))}
+          </div>
+        </Step>
+
+        <Step n={2} title="День">
+          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-7 sm:px-0">
+            {days.map((d, i) => {
+              const key = dayKey(d);
               const active = key === date;
               const off = isDayOff(key, daysOff.data ?? []);
               return (
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setDate(key)}
+                  style={{ animationDelay: `${i * 30}ms` }}
                   className={cn(
-                    "min-w-16 shrink-0 rounded-xl border px-3 py-3 text-center transition-colors",
-                    off && "opacity-40",
+                    "pop-in min-w-18 shrink-0 cursor-pointer rounded-lg border py-3 text-center transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-secondary/50 hover:border-primary/50",
+                      : "border-border bg-card hover:border-primary/60",
+                    off && !active && "text-muted-foreground line-through",
                   )}
                 >
-                  <div className="text-[10px] uppercase opacity-80">
-                    {d.toLocaleDateString("uk-UA", { weekday: "short" })}
-                  </div>
-                  <div className="text-lg leading-tight font-semibold">{d.getDate()}</div>
-                  <div className="text-[10px] opacity-80">
+                  <span className="block text-xs">
+                    {i === 0 ? "сьогодні" : d.toLocaleDateString("uk-UA", { weekday: "short" })}
+                  </span>
+                  <span className="score my-1.5 block text-2xl">{d.getDate()}</span>
+                  <span className="block text-xs">
                     {d.toLocaleDateString("uk-UA", { month: "short" })}
-                  </div>
+                  </span>
                 </button>
               );
             })}
           </div>
-        </div>
+        </Step>
 
-        <div className="surface p-5">
-          <Label>Тип тренування</Label>
-          <Tabs value={type} onValueChange={(v) => setType(v as WorkoutType)} className="mt-3">
-            <TabsList>
-              <TabsTrigger value="individual">Індивідуальне</TabsTrigger>
-              <TabsTrigger value="group">Групове</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        <div className="surface p-5">
-          <Label htmlFor="booking-phone">Номер телефону</Label>
-          <PhoneInput
-            id="booking-phone"
-            className="mt-3"
-            placeholder={PHONE_PLACEHOLDER}
-            value={phone}
-            onValueChange={setPhone}
-          />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Ваш актуальний номер телефону. {PHONE_HINT}
-          </p>
-        </div>
-
-        <div className="surface p-5">
-          <Label>Самооцінка</Label>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Оцініть себе цілими числами від 1 до 10 — тренер підбере навантаження.
-          </p>
-          <div className="mt-4 space-y-5">
-            <LevelPicker label="Навички боксу" value={boxing} onChange={setBoxing} />
-            <LevelPicker label="Фізична підготовка" value={fitness} onChange={setFitness} />
-          </div>
-        </div>
-
-        <div className="surface p-5">
-          <Label>Вільний час</Label>
+        <Step n={3} title="Час">
           {dayIsOff ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Цей день вихідний. Оберіть іншу дату.
-            </p>
+            <p className="text-muted-foreground">Цей день вихідний. Обери іншу дату.</p>
           ) : slots.length === 0 && !taken.isLoading ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              На сьогодні більше немає вільних годин. Оберіть іншу дату.
-            </p>
-          ) : taken.isLoading ? (
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {slots.map((s) => (
-                <div key={s} className="h-11 animate-pulse rounded-lg bg-secondary" />
-              ))}
-            </div>
+            <p className="text-muted-foreground">Вільних годин більше немає. Обери іншу дату.</p>
           ) : (
-            <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
-              {slots.map((s) => {
+            <div key={date} className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+              {slots.map((s, i) => {
                 const busy = (taken.data ?? []).includes(s);
                 const active = slot === s;
                 return (
                   <button
                     key={s}
                     type="button"
-                    disabled={busy}
+                    aria-pressed={active}
+                    disabled={busy || taken.isLoading}
                     onClick={() => setSlot(s)}
+                    style={{ animationDelay: `${i * 50}ms` }}
                     className={cn(
-                      "h-11 rounded-lg border text-sm transition-colors",
+                      "score pop-in h-16 cursor-pointer rounded-lg border text-xl transition-colors disabled:cursor-not-allowed",
                       busy &&
-                        "cursor-not-allowed border-border bg-secondary/30 text-muted-foreground line-through",
+                        "border-transparent bg-secondary/40 text-muted-foreground line-through",
                       !busy && active && "border-primary bg-primary text-primary-foreground",
-                      !busy && !active && "border-border bg-secondary/60 hover:border-primary/60",
+                      !busy && !active && "border-border bg-card hover:border-primary/60",
                     )}
                   >
                     {s}
@@ -222,21 +209,57 @@ function BookPage() {
               })}
             </div>
           )}
-        </div>
+        </Step>
 
-        <div className="sticky bottom-20 lg:bottom-4">
+        <Step n={4} title="Про тебе">
+          <div className="surface space-y-6 p-5">
+            <div>
+              <Label htmlFor="booking-phone">Номер телефону</Label>
+              <PhoneInput
+                id="booking-phone"
+                className="mt-2"
+                placeholder={PHONE_PLACEHOLDER}
+                value={phone}
+                onValueChange={setPhone}
+              />
+            </div>
+            <LevelPicker label="Навички боксу" value={boxing} onChange={setBoxing} />
+            <LevelPicker label="Фізична форма" value={fitness} onChange={setFitness} />
+            <p className="text-sm text-muted-foreground">
+              Оціни себе від 1 до 10, щоб тренер підібрав навантаження.
+            </p>
+          </div>
+        </Step>
+
+        <div className="sticky bottom-20 z-10 lg:bottom-5">
           <Button
             size="lg"
-            className="w-full shadow-elevated"
+            className="h-15 w-full shadow-elevated disabled:bg-secondary disabled:text-foreground/70 disabled:opacity-100"
             disabled={!slot || pending}
             onClick={confirm}
           >
-            {pending && <Loader2 className="mr-2 size-4 animate-spin" />}
-            {slot ? `Забронювати ${date} о ${slot}` : "Оберіть час"}
+            {pending && <Loader2 className="animate-spin" />}
+            {slot ? `Записатись: ${formatDay(date)}, ${slot}` : "Обери час"}
           </Button>
         </div>
       </div>
     </AppShell>
+  );
+}
+
+const formats: { value: WorkoutType; label: string; price: string }[] = [
+  { value: "individual", label: "Індивідуальне", price: "450 ₴" },
+  { value: "group", label: "Групове", price: "350 ₴" },
+];
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-display mb-4 flex items-baseline gap-3 text-2xl">
+        <span className="text-primary">{n}</span> {title}
+      </h2>
+      {children}
+    </section>
   );
 }
 
@@ -251,30 +274,19 @@ function LevelPicker({
 }) {
   return (
     <div>
-      <div className="flex items-center justify-between text-sm">
-        <span>{label}</span>
-        <span className="text-primary">{value}/10</span>
+      <div className="flex items-end justify-between">
+        <span className="text-sm font-medium">{label}</span>
+        <span className="score text-2xl text-primary">{value}</span>
       </div>
-      <div className="mt-2 grid grid-cols-10 gap-1.5">
-        {Array.from({ length: 10 }).map((_, i) => {
-          const n = i + 1;
-          return (
-            <button
-              key={n}
-              type="button"
-              onClick={() => onChange(n)}
-              className={cn(
-                "h-10 rounded-lg border text-sm transition-colors",
-                n === value
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-secondary/60 hover:border-primary/60",
-              )}
-            >
-              {n}
-            </button>
-          );
-        })}
-      </div>
+      <Slider
+        className="mt-3 py-2"
+        min={1}
+        max={10}
+        step={1}
+        value={[value]}
+        onValueChange={([next]) => onChange(next ?? value)}
+        aria-label={label}
+      />
     </div>
   );
 }

@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { RingFilm } from "@/components/film/RingFilm";
+import { Arena } from "@/components/game/Arena";
+import { FloatingContacts } from "@/components/site/FloatingContacts";
+import { ScrollToTop } from "@/components/site/ScrollToTop";
+import { RopeDivider } from "@/components/site/RopeDivider";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import {
   AboutSection,
-  CtaSection,
-  GallerySection,
+  ContactSection,
   FaqSection,
-  Hero,
+  GallerySection,
   ProcessSection,
   ServicesSection,
   TestimonialsSection,
@@ -38,16 +42,21 @@ function Index() {
       <Snowfall />
       <SiteHeader />
       <main>
-        <Hero />
+        <RingFilm />
+        <RopeDivider />
         <AboutSection />
         <ServicesSection />
         <ProcessSection />
         <TestimonialsSection />
         <GallerySection />
+        <RopeDivider />
+        <Arena />
         <FaqSection />
-        <CtaSection />
+        <ContactSection />
       </main>
       <SiteFooter />
+      <ScrollToTop />
+      <FloatingContacts />
     </div>
   );
 }

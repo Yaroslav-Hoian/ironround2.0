@@ -8,7 +8,7 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-card/40">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4 lg:px-8">
         <div className="md:col-span-1">
-          <div className="text-display text-lg tracking-widest uppercase">
+          <div className="logo text-lg">
             Iron<span className="text-primary">Round</span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
@@ -18,25 +18,25 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold tracking-wide uppercase">Навігація</h4>
+          <h3 className="text-sm font-semibold">Навігація</h3>
           <ul className="mt-4 space-y-2 text-sm text-muted-foreground ">
-            <li className="transition-all duration-300 hover:scale-105">
-              <Link to="/" className="hover:text-foreground">
+            <li>
+              <Link to="/" hash="home" className="hover:text-foreground">
                 Головна
               </Link>
             </li>
-            <li className="transition-all duration-300 hover:scale-105">
-              <Link to="/about" className="hover:text-foreground">
+            <li>
+              <Link to="/" hash="about" className="hover:text-foreground">
                 Про тренера
               </Link>
             </li>
-            <li className="transition-all duration-300 hover:scale-105">
-              <Link to="/services" className="hover:text-foreground">
+            <li>
+              <Link to="/" hash="services" className="hover:text-foreground">
                 Послуги
               </Link>
             </li>
-            <li className="transition-all duration-300 hover:scale-105">
-              <Link to="/contact" className="hover:text-foreground">
+            <li>
+              <Link to="/" hash="contacts" className="hover:text-foreground">
                 Контакти
               </Link>
             </li>
@@ -44,9 +44,9 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold tracking-wide uppercase">Контакти</h4>
+          <h3 className="text-sm font-semibold">Контакти</h3>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-            <li className="transition-all duration-300 hover:scale-105">
+            <li>
               <a
                 href="tel:+380932336242"
                 className="flex items-center gap-2 transition-colors hover:text-primary"
@@ -56,7 +56,7 @@ export function SiteFooter() {
               </a>
             </li>
 
-            <li className="transition-all duration-300 hover:scale-105">
+            <li>
               <a
                 href="https://instagram.com/senya.dm"
                 target="_blank"
@@ -68,7 +68,7 @@ export function SiteFooter() {
               </a>
             </li>
 
-            <li className="transition-all duration-300 hover:scale-105">
+            <li>
               <a
                 href="https://t.me/dmsenya"
                 target="_blank"
@@ -79,7 +79,7 @@ export function SiteFooter() {
                 t.me/dmsenya
               </a>
             </li>
-            <li className="transition-all duration-300 hover:scale-105">
+            <li>
               <a
                 href="https://wa.me/380932336242"
                 target="_blank"
@@ -94,9 +94,9 @@ export function SiteFooter() {
         </div>
 
         <div>
-          <h4 className="text-sm font-semibold tracking-wide uppercase">Зал</h4>
+          <h3 className="text-sm font-semibold">Зал</h3>
           <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
-            <li className="transition-all duration-300 hover:scale-105">
+            <li>
               <a
                 href="https://www.google.com/maps/search/?api=1&query=вул.+Й.+Сліпого+4Б,+Коломия"
                 target="_blank"

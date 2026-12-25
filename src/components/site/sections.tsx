@@ -1,179 +1,78 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  CalendarCheck,
-  Dumbbell,
-  LineChart,
-  MapPin,
-  Quote,
-  Star,
-  Target,
-  Users,
-} from "lucide-react";
+import { ArrowRight, Clock, Instagram, MapPin, Phone, Send, Star } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import { Reveal } from "@/components/site/Reveal";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { PunchCounter } from "@/components/site/PunchCounter";
-import heroImg from "@/assets/hero-boxer.png";
-import cageImg from "@/assets/cage.jpeg";
-import cage2Img from "@/assets/cage2.jpeg";
-import individualImg from "@/assets/individual.jpeg";
-import group1Img from "@/assets/group1.jpeg";
-import group2Img from "@/assets/group-full.jpeg";
-import ringImg from "@/assets/ring.jpeg";
-import coachImg from "@/assets/coach-portrait.jpeg";
-import gymImg from "@/assets/gym-interior.jpeg";
-import glovesImg from "@/assets/gloves.jpeg";
-import mittsImg from "@/assets/mitts.jpeg";
+import { StepTrack } from "@/components/site/StepTrack";
+import { Reveal } from "@/components/site/Reveal";
+import { Tilt } from "@/components/site/Tilt";
+import { cn } from "@/lib/utils";
+import cageImg from "@/assets/cage.webp";
+import cage2Img from "@/assets/cage2.webp";
+import coachImg from "@/assets/coach-portrait.webp";
+import glovesImg from "@/assets/gloves.webp";
+import group1Img from "@/assets/group1.webp";
+import groupFullImg from "@/assets/group-full.webp";
+import gymImg from "@/assets/gym-interior.webp";
+import individualImg from "@/assets/individual.webp";
+import mittsImg from "@/assets/mitts.webp";
+import ringImg from "@/assets/ring.webp";
+import ring2Img from "@/assets/ring2.webp";
 
-const heroStats = [
-  { target: 10, suffix: "+", label: "років досвіду" },
-  { target: 1000, suffix: "+", label: "тренувань" },
-  { target: 100, suffix: "+", label: "клієнтів" },
-];
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=вул.+Й.+Сліпого+4Б,+Коломия";
 
-export function Hero() {
+function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <section className="relative min-h-[92vh] overflow-hidden">
-      <img
-        src={heroImg}
-        alt="Боксер під час тренування"
-        width={1600}
-        height={1200}
-        className="absolute inset-0 size-full object-cover object-center"
-      />
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/20" />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/60" />
-
-      <div className="relative mx-auto flex min-h-[92vh] max-w-7xl flex-col justify-center px-5 pt-28 pb-16 lg:px-8">
-        <div className="rise max-w-2xl">
-          <div className="mb-6 flex items-center gap-3">
-            <span className="h-px w-12 accent-line" />
-            <span className="text-xs tracking-[0.3em] text-primary uppercase">
-              Персональний боксерський коучинг
-            </span>
-          </div>
-          <h1 className="text-display text-5xl sm:text-6xl lg:text-7xl">
-            Бокс. Дисципліна.
-            <br />
-            <span className="text-primary">Результат.</span>
-          </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Індивідуальні та групові тренування з боксу для тих, хто хоче реального прогресу: чиста
-            техніка, продумана фізична підготовка та вимірювані результати кожного місяця.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" className="transition-all duration-300 hover:scale-105" asChild>
-              <Link to="/auth" search={{ mode: "register" }}>
-                Забронювати тренування <ArrowRight className="ml-1 size-4 " />
-              </Link>
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="transition-all duration-300 hover:scale-105"
-              asChild
-            >
-              <Link to="/about">Дізнатися більше</Link>
-            </Button>
-          </div>
-
-          <dl className="mt-14 grid max-w-lg grid-cols-3 gap-6">
-            {heroStats.map((stat) => (
-              <div key={stat.label}>
-                <dt className="text-display text-3xl text-foreground">
-                  <PunchCounter target={stat.target} suffix={stat.suffix} />
-                </dt>
-                <dd className="mt-1 text-xs tracking-wide text-muted-foreground uppercase">
-                  {stat.label}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </section>
+    <h2 className={cn("text-display text-[clamp(2.1rem,6vw,4.25rem)]", className)}>{children}</h2>
   );
 }
 
-export function SectionHeading({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description?: string;
-}) {
-  return (
-    <div className="max-w-2xl">
-      <div className="mb-4 flex items-center gap-3">
-        <span className="h-px w-10 accent-line" />
-        <span className="text-xs tracking-[0.3em] text-primary uppercase">{eyebrow}</span>
-      </div>
-      <h2 className="text-display text-3xl sm:text-4xl lg:text-5xl">{title}</h2>
-      {description && (
-        <p className="mt-4 text-base leading-relaxed text-muted-foreground">{description}</p>
-      )}
-    </div>
-  );
-}
+/* --------------------------------- coach --------------------------------- */
 
 export function AboutSection() {
   return (
-    <section className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
-      <div className="grid items-center gap-12 lg:grid-cols-2">
+    <section id="about" className="scroll-mt-20 py-20 md:py-28">
+      <div className="mx-auto grid max-w-7xl items-end gap-10 px-5 lg:grid-cols-[5fr_6fr] lg:gap-16 lg:px-8">
         <Reveal>
-          <div className="relative">
+          <div className="relative overflow-hidden rounded-xl">
             <img
               src={coachImg}
-              alt="Тренер з боксу Арсен Дмитрук"
+              alt="Тренер з боксу Арсен Дмитрук у залі"
               loading="lazy"
-              width={1008}
-              height={1264}
-              className="w-full rounded-2xl object-cover"
+              width={896}
+              height={1195}
+              className="scroll-zoom-img aspect-[4/5] w-full object-cover"
             />
-            <div className="glass absolute -right-2 bottom-6 rounded-xl px-5 py-4 sm:right-6">
-              <div className="text-display text-2xl">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background to-transparent px-6 pt-24 pb-6">
+              <div className="score text-5xl">
                 <PunchCounter target={1000} suffix="+" />
               </div>
-              <div className="text-xs tracking-wide text-muted-foreground uppercase">
-                проведених тренувань
-              </div>
+              <div className="mt-1 text-sm text-foreground/80">проведених тренувань</div>
             </div>
           </div>
         </Reveal>
 
         <Reveal delay={120}>
-          <SectionHeading
-            eyebrow="Про тренера"
-            title="Арсен Дмитрук"
-            description="Майстер спорту з боксу. Понад 10 років
-              працюю з людьми різного рівня — від тих, хто вперше бере рукавиці, до аматорських
-              бійців перед стартами."
-          />
-          <ul className="mt-8 space-y-4">
+          <SectionTitle>Арсен Дмитрук</SectionTitle>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-foreground/85">
+            Майстер спорту з боксу. Понад 10 років працюю з людьми різного рівня — від тих, хто
+            вперше бере рукавиці, до аматорських бійців перед стартами.
+          </p>
+          <ul className="mt-8 divide-y divide-border border-y border-border">
             {[
               "Сертифікат тренера НФБУ, категорія B",
               "Спеціалізація: техніка удару, робота ніг, координація",
               "Індивідуальні програми з контролем прогресу",
               "Понад 100 клієнтів з різним рівнем підготовки",
             ].map((item) => (
-              <li key={item} className="flex gap-3 text-sm text-muted-foreground">
-                <Target className="mt-0.5 size-4 shrink-0 text-primary" />
+              <li key={item} className="py-4 text-base font-medium">
                 {item}
               </li>
             ))}
@@ -184,132 +83,119 @@ export function AboutSection() {
   );
 }
 
-const services = [
+/* -------------------------------- services ------------------------------- */
+
+const tickets = [
   {
-    icon: Target,
-    title: "Індивідуальне тренування",
+    title: "Індивідуальне",
     image: mittsImg,
+    alt: "Двоє боксерів відпрацьовують удари біля рингу",
     points: [
       "Персональна програма",
       "Робота над технікою",
       "Фізична підготовка",
       "Контроль прогресу",
     ],
-    price: "450 ₴ / заняття",
+    price: "450 ₴",
   },
   {
-    icon: Users,
-    title: "Групове тренування",
+    title: "Групове",
     image: group1Img,
-    points: ["Робота в групі від 4-х осіб", "Школа боксу", "Кроссфіт", "Робота в парах"],
-    price: "350 ₴ / заняття",
-  },
-  {
-    icon: Dumbbell,
-    title: "Онлайн тренування",
-    image: cageImg,
-    points: ["Відеозв'язок", "Програма для дому", "Розбір техніки за відео", "Скоро"],
-    price: "у розробці",
+    alt: "Тренер показує групі роботу в шоломах",
+    points: ["Група від 4 осіб", "Школа боксу", "Кросфіт", "Робота в парах"],
+    price: "350 ₴",
   },
 ];
 
 export function ServicesSection() {
   return (
-    <section className="border-y border-border bg-card/30">
-      <div className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
+    <section id="services" className="scroll-mt-20 bg-card/50 py-20 md:py-28">
+      <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <Reveal>
-          <SectionHeading
-            eyebrow="Послуги"
-            title="Формати роботи"
-            description="Обери формат, який відповідає твоїй меті. Кожен формат можна забронювати онлайн за кілька кроків."
-          />
+          <SectionTitle>Обери свій кут</SectionTitle>
+          <p className="mt-5 max-w-xl text-muted-foreground sm:text-lg">
+            Обери формат, який відповідає твоїй меті. Бронювання займає кілька кроків онлайн.
+          </p>
         </Reveal>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
-          {services.map((service, i) => (
-            <Reveal key={service.title} delay={i * 100}>
-              <Card className="group h-full overflow-hidden pt-0 transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated">
-                <div className="relative h-44 overflow-hidden">
+        <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {tickets.map((ticket, i) => (
+            <Reveal key={ticket.title} delay={i * 100}>
+              <Tilt>
+                <article className="group relative isolate flex min-h-[34rem] flex-col justify-end overflow-hidden rounded-xl p-6 sm:p-8">
                   <img
-                    src={service.image}
-                    alt={service.title}
+                    src={ticket.image}
+                    alt={ticket.alt}
                     loading="lazy"
-                    className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-                </div>
-                <CardContent className="pt-0">
-                  <service.icon className="size-5 text-primary" />
-                  <h3 className="mt-3 text-xl">{service.title}</h3>
-                  <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
-                    {service.points.map((p) => (
-                      <li key={p} className="flex gap-2">
-                        <span className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
-                        {p}
-                      </li>
+                  <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/70 via-45% to-transparent" />
+                  <h3 className="text-display text-[clamp(1.75rem,9vw,3rem)]">{ticket.title}</h3>
+                  <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-foreground/85 sm:text-base">
+                    {ticket.points.map((point) => (
+                      <li key={point}>{point}</li>
                     ))}
                   </ul>
-                  <div className="mt-6 flex items-center justify-between">
-                    <span className="text-sm text-foreground">{service.price}</span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="transition-all duration-300 hover:scale-110 hover:bg-primary hover:text-black"
-                      asChild
-                    >
+                  <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-foreground/20 pt-5">
+                    <div>
+                      <span className="score text-4xl text-primary">{ticket.price}</span>
+                      <span className="ml-2 text-sm text-foreground/75">/ заняття</span>
+                    </div>
+                    <Button size="lg" asChild>
                       <Link to="/auth" search={{ mode: "register" }}>
                         Забронювати
                       </Link>
                     </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </article>
+              </Tilt>
             </Reveal>
           ))}
         </div>
+
+        <Reveal className="mt-5">
+          <div className="flex flex-col gap-5 rounded-xl border border-border p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h3 className="text-display text-2xl">Онлайн — скоро</h3>
+              <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+                Відеозв'язок, програма для дому та розбір техніки за відео. Формат у розробці.
+              </p>
+            </div>
+            <Button variant="outline" size="lg" asChild>
+              <a href="https://t.me/dmsenya" target="_blank" rel="noopener noreferrer">
+                <Send /> Запитати про запуск
+              </a>
+            </Button>
+          </div>
+        </Reveal>
       </div>
     </section>
   );
 }
 
+/* --------------------------------- steps --------------------------------- */
+
 const steps = [
-  { icon: CalendarCheck, title: "Обираєш дату", text: "Відкрий календар і подивись вільні слоти." },
-  { icon: Target, title: "Бронюєш тренування", text: "Обери формат — індивідуальне чи групове." },
-  {
-    icon: Dumbbell,
-    title: "Приходиш на заняття",
-    text: "Тренер веде тебе за структурованою програмою.",
-  },
-  {
-    icon: LineChart,
-    title: "Відстежуєш прогрес",
-    text: "Уся статистика зберігається у твоєму кабінеті.",
-  },
+  { title: "Обираєш дату", text: "Відкрий календар і подивись вільні години." },
+  { title: "Бронюєш тренування", text: "Обери формат — індивідуальне чи групове." },
+  { title: "Приходиш на заняття", text: "Тренер веде тебе за структурованою програмою." },
+  { title: "Відстежуєш прогрес", text: "Уся статистика зберігається у твоєму кабінеті." },
 ];
 
 export function ProcessSection() {
   return (
-    <section className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
-      <Reveal>
-        <SectionHeading eyebrow="Як це працює" title="Чотири кроки до першого тренування" />
-      </Reveal>
-      <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((step, i) => (
-          <Reveal key={step.title} delay={i * 90}>
-            <div className="surface h-full p-6 transition-all duration-300 hover:scale-105">
-              <div className="flex items-center justify-between">
-                <step.icon className="size-5 text-primary" />
-                <span className="text-display text-3xl text-muted-foreground/30">0{i + 1}</span>
-              </div>
-              <h3 className="mt-5 text-lg">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
-            </div>
-          </Reveal>
-        ))}
+    <section className="py-20 md:py-28">
+      <div className="mx-auto grid max-w-7xl gap-12 px-5 lg:grid-cols-2 lg:gap-16 lg:px-8">
+        <Reveal className="lg:sticky lg:top-32 lg:self-start">
+          <SectionTitle>Чотири кроки до першого тренування</SectionTitle>
+        </Reveal>
+        <StepTrack steps={steps} />
       </div>
     </section>
   );
 }
+
+/* ------------------------------ testimonials ----------------------------- */
 
 const testimonials = [
   {
@@ -334,138 +220,89 @@ const testimonials = [
   },
 ];
 
-function TestimonialCard({ t }: { t: (typeof testimonials)[number] }) {
-  return (
-    <div className="surface h-full p-6 transition-all duration-300 hover:scale-105">
-      <Quote className="size-6 text-primary/60" />
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t.text}</p>
-      <div className="mt-6 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-full bg-secondary text-sm font-semibold">
-          {t.name.charAt(0)}
-        </div>
-        <div>
-          <div className="text-sm font-medium">{t.name}</div>
-          <div className="flex gap-0.5">
-            {Array.from({ length: t.rating }).map((_, i) => (
-              <Star key={i} className="size-3 fill-primary text-primary" />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function TestimonialsSection() {
   return (
-    <section className="border-y border-border bg-card/30">
-      <div className="mx-auto max-w-7xl px-5 py-24 lg:px-8">
-        <Reveal>
-          <SectionHeading eyebrow="Відгуки" title="Що кажуть клієнти" />
+    <section className="bg-card/50 py-20 md:py-28">
+      <div className="mx-auto max-w-7xl lg:px-8">
+        <Reveal className="px-5 lg:px-0">
+          <SectionTitle>Що кажуть клієнти</SectionTitle>
         </Reveal>
-
-        <div className="mt-12 hidden gap-5 md:grid md:grid-cols-2 lg:grid-cols-4">
-          {testimonials.map((t, i) => (
-            <Reveal key={t.name} delay={i * 80}>
-              <TestimonialCard t={t} />
+        <div className="no-scrollbar mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 md:grid md:grid-cols-2 md:gap-x-14 md:gap-y-4 md:overflow-visible lg:px-0">
+          {testimonials.map((t) => (
+            <Reveal key={t.name} className="w-[84%] shrink-0 snap-center md:w-auto">
+              <figure className="flex h-full flex-col justify-between rounded-xl bg-background p-6 md:rounded-none md:border-t md:border-border md:bg-transparent md:px-0 md:py-8">
+                <blockquote className="text-lg leading-relaxed font-medium sm:text-xl">
+                  {t.text}
+                </blockquote>
+                <figcaption className="mt-6 flex items-center gap-4 text-sm text-muted-foreground">
+                  {t.name}
+                  <span className="flex gap-0.5" role="img" aria-label={`Оцінка ${t.rating} з 5`}>
+                    {Array.from({ length: t.rating }).map((_, i) => (
+                      <Star key={i} className="size-3.5 fill-primary text-primary" />
+                    ))}
+                  </span>
+                </figcaption>
+              </figure>
             </Reveal>
           ))}
         </div>
-
-        <div className="mt-10 md:hidden">
-          <Carousel opts={{ align: "start" }}>
-            <CarouselContent>
-              {testimonials.map((t) => (
-                <CarouselItem key={t.name} className="basis-[85%]">
-                  <TestimonialCard t={t} />
-                </CarouselItem>
-              ))}
-            </CarouselContent>
-            <div className="mt-6 flex justify-center gap-3">
-              <CarouselPrevious className="relative inset-auto translate-y-0" />
-              <CarouselNext className="relative inset-auto translate-y-0" />
-            </div>
-          </Carousel>
-        </div>
       </div>
     </section>
   );
 }
 
-// const galleryRowOne = [gymImg, glovesImg, ringImg, cageImg, individualImg, group2Img];
-const galleryRowTwo = [ringImg, group1Img, mittsImg, gymImg, cageImg, glovesImg];
-const galleryRowThree = [individualImg, cageImg, glovesImg, ringImg, group2Img, gymImg];
+/* --------------------------------- photos -------------------------------- */
 
-function MarqueeRow({
-  images,
-  direction,
-  height = "h-48 sm:h-56 md:h-64",
-  duration = "60s",
-}: {
-  images: string[];
-  direction: "left" | "right";
-  height?: string;
-  duration?: string;
-}) {
-  return (
-    <div
-      aria-hidden
-      className="marquee-row flex gap-(--marquee-gap) select-none [--marquee-gap:0.75rem] md:[--marquee-gap:1rem]"
-      style={{ "--marquee-duration": duration } as React.CSSProperties}
-    >
-      {Array.from({ length: 4 }).map((_, copy) => (
-        <div
-          key={copy}
-          className={`footer-marquee-content flex min-w-full shrink-0 items-center justify-around gap-(--marquee-gap) ${
-            direction === "right" ? "is-reverse" : ""
-          }`}
-        >
-          {images.map((src, i) => (
-            <div
-              key={i}
-              className={`${height} w-72 shrink-0 overflow-hidden rounded-xl sm:w-80 md:w-96`}
-            >
-              <img
-                src={src}
-                alt=""
-                loading="lazy"
-                draggable={false}
-                className="size-full object-cover"
-              />
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
+type Photo = [src: string, alt: string, ratio: string];
+const photoRows: Photo[][] = [
+  [
+    [ringImg, "Ринг із білими канатами", "4/3"],
+    [groupFullImg, "Тренер ставить захист учневі в шоломі", "3/4"],
+    [cageImg, "Октагон у залі", "4/3"],
+    [individualImg, "Робота один на один у ринзі", "3/4"],
+    [gymImg, "Ряд боксерських мішків", "4/3"],
+  ],
+  [
+    [glovesImg, "Двоє боксерів після спарингу", "3/4"],
+    [ring2Img, "Кут рингу зблизька", "4/3"],
+    [mittsImg, "Відпрацювання ударів у парі", "7/8"],
+    [cage2Img, "Просторий зал з октагоном", "4/3"],
+    [group1Img, "Групове заняття", "5/4"],
+  ],
+];
 
 export function GallerySection() {
   return (
-    <section className="py-24">
-      <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <Reveal>
-          <SectionHeading eyebrow="Галерея" title="Атмосфера залу" />
-        </Reveal>
-      </div>
-      <div className="mt-12 space-y-3 md:space-y-4">
-        {/* <MarqueeRow
-          images={galleryRowOne}
-          direction="left"
-          height="h-40 sm:h-44 md:h-52"
-          duration="45s"
-        /> */}
-        <MarqueeRow
-          images={galleryRowTwo}
-          direction="right"
-          height="h-40 sm:h-44 md:h-52"
-          duration="55s"
-        />
-        <MarqueeRow images={galleryRowThree} direction="left" duration="70s" />
+    <section className="overflow-hidden py-20 md:py-28">
+      <Reveal className="mx-auto max-w-7xl px-5 lg:px-8">
+        <SectionTitle>Атмосфера залу</SectionTitle>
+      </Reveal>
+      <div className="mt-12 space-y-4">
+        {photoRows.map((row, i) => (
+          <div
+            key={i}
+            className={cn("photo-strip no-scrollbar overflow-x-auto", i === 1 && "is-reverse")}
+          >
+            <div className="flex gap-4 px-5">
+              {row.map(([src, alt, ratio]) => (
+                <img
+                  key={src}
+                  src={src}
+                  alt={alt}
+                  loading="lazy"
+                  style={{ aspectRatio: ratio }}
+                  className="h-60 max-w-none shrink-0 rounded-lg object-cover sm:h-80 lg:h-[24rem]"
+                />
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     </section>
   );
 }
+
+/* ----------------------------------- faq --------------------------------- */
 
 const faq = [
   [
@@ -498,37 +335,21 @@ const faq = [
   ],
 ] as const;
 
-function SweepText({ text }: { text: string }) {
-  return (
-    <span className="relative inline-block">
-      <span className="text-foreground transition-colors duration-500 group-hover:text-background group-focus-visible:text-background">
-        {text}
-      </span>
-      <span
-        aria-hidden
-        className="absolute inset-0 text-primary [clip-path:inset(0_100%_0_0)] transition-[clip-path] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] group-hover:[clip-path:inset(0_0_0_0)] group-focus-visible:[clip-path:inset(0_0_0_0)]"
-      >
-        {text}
-      </span>
-    </span>
-  );
-}
-
 export function FaqSection() {
   return (
-    <section className="border-t border-border bg-card/30">
-      <div className="mx-auto max-w-4xl px-5 py-24 lg:px-8">
+    <section className="bg-card/50 py-20 md:py-28">
+      <div className="mx-auto grid max-w-7xl gap-10 px-5 lg:grid-cols-[2fr_3fr] lg:gap-16 lg:px-8">
         <Reveal>
-          <SectionHeading eyebrow="FAQ" title="Часті запитання" />
+          <SectionTitle>Часті запитання</SectionTitle>
         </Reveal>
         <Reveal delay={100}>
-          <Accordion type="single" collapsible className="mt-10 border-t border-border">
+          <Accordion type="single" collapsible className="border-t border-border">
             {faq.map(([question, answer], index) => (
               <AccordionItem key={question} value={`faq-${index}`}>
-                <AccordionTrigger className="py-5 text-left text-base sm:text-lg">
-                  <SweepText text={question} />
+                <AccordionTrigger className="gap-4 py-5 text-base font-semibold transition-colors hover:text-primary data-[state=open]:text-primary sm:text-lg">
+                  {question}
                 </AccordionTrigger>
-                <AccordionContent className="max-w-3xl pb-5 leading-relaxed text-muted-foreground">
+                <AccordionContent className="max-w-2xl pb-6 text-base leading-relaxed text-muted-foreground">
                   {answer}
                 </AccordionContent>
               </AccordionItem>
@@ -540,41 +361,96 @@ export function FaqSection() {
   );
 }
 
-export function CtaSection() {
+/* -------------------------------- contacts ------------------------------- */
+
+const contacts = [
+  { icon: Phone, label: "Телефон", value: "+380 (93) 233 62 42", href: "tel:+380932336242" },
+  { icon: Send, label: "Telegram", value: "t.me/dmsenya", href: "https://t.me/dmsenya" },
+  { icon: WhatsAppIcon, label: "WhatsApp", value: "Написати", href: "https://wa.me/380932336242" },
+  {
+    icon: Instagram,
+    label: "Instagram",
+    value: "@senya.dm",
+    href: "https://instagram.com/senya.dm",
+  },
+];
+
+export function ContactSection() {
   return (
-    <section className="relative overflow-hidden border-t border-border">
+    <section id="contacts" className="relative isolate scroll-mt-16 overflow-hidden py-24 md:py-32">
       <img
         src={gymImg}
         alt=""
-        aria-hidden
         loading="lazy"
-        className="absolute inset-0 size-full object-cover opacity-25"
+        className="absolute inset-0 -z-10 size-full object-cover opacity-30"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-background/80 to-background" />
-      <div className="relative mx-auto max-w-3xl px-5 py-28 text-center lg:px-8">
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/70 to-background" />
+      <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <Reveal>
-          <h2 className="text-display text-4xl sm:text-5xl lg:text-6xl">Готовий почати?</h2>
-          <p className="mt-5 text-base text-muted-foreground">
+          <h2 className="text-display text-[clamp(2.5rem,8.5vw,6.25rem)]">Готовий почати?</h2>
+          <p className="mt-6 max-w-xl text-lg text-foreground/85">
             Перше тренування — це діагностика рівня та побудова плану. Обирай зручний час просто
             зараз.
           </p>
-          <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button size="lg" className="transition-all duration-300 hover:scale-105" asChild>
-              <Link to="/auth" search={{ mode: "register" }}>
-                Забронювати тренування <ArrowRight className="ml-1 size-4" />
-              </Link>
-            </Button>
+          <Button size="lg" className="mt-8" asChild>
+            <Link to="/auth" search={{ mode: "register" }}>
+              Забронювати тренування <ArrowRight />
+            </Link>
+          </Button>
+        </Reveal>
+
+        <div className="mt-16 grid gap-5 lg:grid-cols-2">
+          <Reveal>
             <a
-              href="https://www.google.com/maps/search/?api=1&query=вул.+Й.+Сліпого+4Б,+Коломия"
+              href={MAP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-2 text-sm text-muted-foreground transition-all duration-300 hover:scale-105 hover:text-primary"
+              className="flex h-full flex-col justify-between gap-8 rounded-xl bg-primary p-6 text-primary-foreground transition-colors hover:bg-primary/90 sm:p-8"
             >
-              <MapPin className="size-4 text-primary" /> вул. Й. Сліпого 4Б, Коломия <br />{" "}
-              (фітнес-центр «Кляштор», 3 поверх)
+              <MapPin className="size-8" />
+              <span>
+                <span className="text-display block text-2xl sm:text-3xl">вул. Й. Сліпого 4Б</span>
+                <span className="mt-3 block font-medium">
+                  Коломия, фітнес-центр «Кляштор», 3 поверх
+                </span>
+              </span>
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                Прокласти маршрут <ArrowRight className="size-4" />
+              </span>
             </a>
-          </div>
-        </Reveal>
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="h-full rounded-xl bg-card/90 p-2 backdrop-blur">
+              <div className="flex items-start gap-4 p-4">
+                <Clock className="mt-1 size-5 shrink-0 text-primary" />
+                <dl className="grid flex-1 grid-cols-2 gap-4">
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Пн–Пт</dt>
+                    <dd className="font-semibold">17:30–20:30</dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-muted-foreground">Сб–Нд</dt>
+                    <dd className="font-semibold">09:30–13:00</dd>
+                  </div>
+                </dl>
+              </div>
+              {contacts.map((c) => (
+                <a
+                  key={c.label}
+                  href={c.href}
+                  {...(c.href.startsWith("http")
+                    ? { target: "_blank", rel: "noopener noreferrer" }
+                    : {})}
+                  className="contact-card flex items-center gap-4 rounded-lg p-4 transition-colors hover:bg-secondary"
+                >
+                  <c.icon className="contact-icon size-5 shrink-0 text-primary" />
+                  <span className="text-sm text-muted-foreground">{c.label}</span>
+                  <span className="ml-auto font-semibold">{c.value}</span>
+                </a>
+              ))}
+            </div>
+          </Reveal>
+        </div>
       </div>
     </section>
   );

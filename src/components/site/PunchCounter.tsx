@@ -14,7 +14,7 @@ export function PunchCounter({
   className,
 }: PunchCounterProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(target);
   const [impact, setImpact] = useState(false);
   const started = useRef(false);
 

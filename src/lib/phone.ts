@@ -9,17 +9,26 @@ export const phoneDigits = (value: string) => {
   return d.slice(0, 9);
 };
 
+/** "671234567" → "(67) 123 45 67", also for unfinished numbers. */
+export function formatNational(digits: string): string {
+  if (digits.length === 0) return "";
+  if (digits.length < 3) return `(${digits}`;
+  const groups = [digits.slice(2, 5), digits.slice(5, 7), digits.slice(7, 9)].filter(Boolean);
+  return `(${digits.slice(0, 2)}) ${groups.join(" ")}`;
+}
+
+/** Digits from a field that shows only the part after +380. Understands a pasted full number. */
+export function typedNationalDigits(value: string): string {
+  let d = value.replace(/\D/g, "");
+  if (d.length > 9 && d.startsWith("380")) d = d.slice(3);
+  else if (d.length > 9 && d.startsWith("80")) d = d.slice(2);
+  // Ukrainian codes never start with 0, so "067…" means "67…".
+  return d.replace(/^0+/, "").slice(0, 9);
+}
+
 export function formatPhone(value: string): string {
-  const d = phoneDigits(value);
-  if (value === "" || (d.length === 0 && !value.includes("380"))) return "";
-  if (d.length === 0) return "+380";
-  let out = "+380 (" + d.slice(0, 2);
-  if (d.length < 2) return out;
-  out += ")";
-  if (d.length > 2) out += " " + d.slice(2, 5);
-  if (d.length > 5) out += " " + d.slice(5, 7);
-  if (d.length > 7) out += " " + d.slice(7, 9);
-  return out;
+  const national = formatNational(phoneDigits(value));
+  return national && `+380 ${national}`;
 }
 
 export const isValidPhone = (value: string) => phoneDigits(value).length === 9;

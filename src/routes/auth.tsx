@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/app/PasswordInput";
@@ -15,7 +14,11 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getRole } from "@/services/api";
 import { isValidPhone, normalizePhone, PHONE_HINT, PHONE_PLACEHOLDER } from "@/lib/phone";
-import heroImg from "@/assets/hero-boxer.png";
+import { signInWithTelegram, telegramProblem, useInTelegram } from "@/lib/telegram";
+import { LoginBag, type LoginBagHandle } from "@/components/site/LoginBag";
+import { RopeDivider } from "@/components/site/RopeDivider";
+import { Snowfall } from "@/components/site/Snowfall";
+import heroImg from "@/assets/hero-boxer.webp";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -54,6 +57,8 @@ function AuthPage() {
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
+  const inTelegram = useInTelegram();
+  const bag = useRef<LoginBagHandle>(null);
 
   const onForgot = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +94,23 @@ function AuthPage() {
       if (data.session) void goToCabinet(data.session.user.id);
     });
   }, []);
+
+  // Signing in through Telegram may finish while this page is already open.
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session) {
+        window.setTimeout(() => void goToCabinet(session.user.id), 0);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const onTelegram = async () => {
+    setPending(true);
+    const result = await signInWithTelegram();
+    setPending(false);
+    if (result !== "ok") toast.error(telegramProblem(result));
+  };
 
   const loginForm = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -142,44 +164,42 @@ function AuthPage() {
     setEmailSent(true);
   };
 
-  // const onGoogle = async () => {
-  //   const result = await lovable.auth.signInWithOAuth("google", {
-  //     redirect_uri: window.location.origin,
-  //   });
-  //   if (result.error) {
-  //     toast.error("Не вдалося увійти через Google");
-  //     return;
-  //   }
-  //   if (result.redirected) return;
-  //   const { data } = await supabase.auth.getUser();
-  //   if (data.user) await goToCabinet(data.user.id);
-  // };
-
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="relative hidden lg:block">
-        <img src={heroImg} alt="" aria-hidden className="absolute inset-0 size-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-background/20" />
-        <div className="absolute bottom-14 left-12 max-w-sm">
-          <div className="text-display text-3xl">Твоя сила починається з першого удару.</div>
+    <div className="relative min-h-svh overflow-x-clip lg:grid lg:grid-cols-[1.1fr_1fr]">
+      <Snowfall />
+      <div className="relative hidden overflow-hidden lg:block">
+        <img src={heroImg} alt="" className="absolute inset-0 size-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-background/10" />
+        <div className="absolute inset-y-0 right-0 w-40 bg-gradient-to-l from-background to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 pb-8">
+          <p className="text-display max-w-xl px-10 text-5xl xl:text-6xl">
+            Твоя сила починається з першого удару
+          </p>
+          <RopeDivider />
         </div>
       </div>
 
-      <div className="flex items-center justify-center px-5 py-16">
-        <div className="w-full max-w-sm">
+      <div className="flex justify-center px-5 pt-6 pb-24 lg:items-center lg:py-10">
+        {/* Only the fact that something was typed reaches the bag, never the text. */}
+        <div className="w-full max-w-sm" onInput={() => bag.current?.hit()}>
           <Link
             to="/"
-            className="mb-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center gap-2 py-2 text-sm text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-4" /> На головну
           </Link>
 
-          <div className="text-display text-2xl tracking-widest uppercase">
-            Iron<span className="text-primary">Round</span>
+          <div className="flex items-end justify-between">
+            <div className="pb-6">
+              <div className="logo text-2xl">
+                Iron<span className="text-primary">Round</span>
+              </div>
+            </div>
+            <LoginBag ref={bag} />
           </div>
 
           {forgot ? (
-            <div className="surface mt-8 p-6">
+            <div className="surface mt-4 p-6">
               <h1 className="text-lg">Відновлення пароля</h1>
               {resetSent ? (
                 <>
@@ -213,7 +233,7 @@ function AuthPage() {
                       onChange={(e) => setResetEmail(e.target.value)}
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={pending}>
+                  <Button type="submit" size="lg" className="w-full" disabled={pending}>
                     {pending && <Loader2 className="mr-2 size-4 animate-spin" />} Надіслати лист
                   </Button>
                   <Button
@@ -228,11 +248,12 @@ function AuthPage() {
               )}
             </div>
           ) : emailSent ? (
-            <div className="surface mt-8 p-6">
+            <div className="surface mt-4 p-6">
               <h1 className="text-lg">Підтвердіть пошту</h1>
               <p className="mt-2 text-sm text-muted-foreground">
                 Ми надіслали лист на вашу адресу. Перейдіть за посиланням у листі, щоб завершити
                 реєстрацію та увійти.
+                {inTelegram && " Після цього повернись сюди, у бот, і увійди."}
               </p>
               <Button
                 variant="secondary"
@@ -247,13 +268,13 @@ function AuthPage() {
               <Tabs
                 value={tab}
                 onValueChange={(v) => setTab(v as "login" | "register")}
-                className="mt-8"
+                className="mt-2"
               >
-                <TabsList className="w-full">
-                  <TabsTrigger value="login" className="flex-1">
+                <TabsList className="h-12 w-full">
+                  <TabsTrigger value="login" className="h-10 flex-1 text-base">
                     Вхід
                   </TabsTrigger>
-                  <TabsTrigger value="register" className="flex-1">
+                  <TabsTrigger value="register" className="h-10 flex-1 text-base">
                     Реєстрація
                   </TabsTrigger>
                 </TabsList>
@@ -266,6 +287,7 @@ function AuthPage() {
                     <Input
                       id="email"
                       type="email"
+                      autoComplete="email"
                       className="mt-1.5"
                       {...loginForm.register("email")}
                     />
@@ -275,14 +297,27 @@ function AuthPage() {
                     <Label htmlFor="password">Пароль</Label>
                     <PasswordInput
                       id="password"
+                      autoComplete="current-password"
                       className="mt-1.5"
                       {...loginForm.register("password")}
                     />
                     <FieldError message={loginForm.formState.errors.password?.message} />
                   </div>
-                  <Button type="submit" className="w-full" disabled={pending}>
+                  <Button type="submit" size="lg" className="w-full" disabled={pending}>
                     {pending && <Loader2 className="mr-2 size-4 animate-spin" />} Увійти
                   </Button>
+                  {inTelegram && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="lg"
+                      className="w-full"
+                      disabled={pending}
+                      onClick={onTelegram}
+                    >
+                      <Send /> Увійти через Telegram
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
@@ -301,6 +336,7 @@ function AuthPage() {
                     <Label htmlFor="full_name">Ім'я</Label>
                     <Input
                       id="full_name"
+                      autoComplete="name"
                       className="mt-1.5"
                       {...registerForm.register("full_name")}
                     />
@@ -319,7 +355,6 @@ function AuthPage() {
                         })
                       }
                     />
-                    <p className="mt-1.5 text-xs text-muted-foreground">{PHONE_HINT}</p>
                     <FieldError message={registerForm.formState.errors.phone?.message} />
                   </div>
                   <div>
@@ -327,6 +362,7 @@ function AuthPage() {
                     <Input
                       id="r-email"
                       type="email"
+                      autoComplete="email"
                       className="mt-1.5"
                       {...registerForm.register("email")}
                     />
@@ -336,12 +372,13 @@ function AuthPage() {
                     <Label htmlFor="r-password">Пароль</Label>
                     <PasswordInput
                       id="r-password"
+                      autoComplete="new-password"
                       className="mt-1.5"
                       {...registerForm.register("password")}
                     />
                     <FieldError message={registerForm.formState.errors.password?.message} />
                   </div>
-                  <Button type="submit" className="w-full" disabled={pending}>
+                  <Button type="submit" size="lg" className="w-full" disabled={pending}>
                     {pending && <Loader2 className="mr-2 size-4 animate-spin" />} Створити акаунт
                   </Button>
                 </form>

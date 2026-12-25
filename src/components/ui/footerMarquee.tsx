@@ -10,10 +10,7 @@ export function FooterMarquee() {
           className="footer-marquee-content flex min-w-full shrink-0 items-center justify-around gap-(--marquee-gap)"
         >
           {Array.from({ length: 3 }).map((_, j) => (
-            <span
-              key={j}
-              className="text-display whitespace-nowrap text-6xl uppercase tracking-widest sm:text-8xl lg:text-9xl"
-            >
+            <span key={j} className="logo whitespace-nowrap text-6xl sm:text-8xl lg:text-9xl">
               Iron<span className="text-primary">Round</span>
             </span>
           ))}

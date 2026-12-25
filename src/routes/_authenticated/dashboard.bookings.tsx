@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AppShell, EmptyState } from "@/components/app/AppShell";
+import { AppShell } from "@/components/app/AppShell";
+import { MonthCalendar } from "@/components/app/MonthCalendar";
 import { clientNav } from "@/components/app/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -19,10 +20,12 @@ import {
 import { useBookings } from "@/hooks/useData";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { setBookingStatus } from "@/services/api";
-import type { BookingStatus } from "@/lib/types";
+import { dayKey, formatDay } from "@/lib/date";
+import { byTime } from "@/lib/stats";
+import type { Booking, BookingStatus } from "@/lib/types";
 
 export const Route = createFileRoute("/_authenticated/dashboard/bookings")({
-  head: () => ({ meta: [{ title: "Мої записи — IRON ROUND" }] }),
+  head: () => ({ meta: [{ title: "Мій календар — IRON ROUND" }] }),
   component: BookingsPage,
 });
 
@@ -38,12 +41,12 @@ function BookingsPage() {
   const bookings = useBookings();
   const queryClient = useQueryClient();
 
-  const mine = (bookings.data ?? [])
-    .filter((b) => b.client_id === userId)
-    .sort((a, b) => (b.date + b.start_time).localeCompare(a.date + a.start_time));
+  const today = dayKey(new Date());
+  const [day, setDay] = useState(today);
 
-  const upcoming = mine.filter((b) => b.status === "scheduled");
-  const past = mine.filter((b) => b.status !== "scheduled");
+  const mine = (bookings.data ?? []).filter((b) => b.client_id === userId).sort(byTime);
+  const upcoming = mine.filter((b) => b.status === "scheduled" && b.date >= today);
+  const chosen = mine.filter((b) => b.date === day);
 
   const cancel = async (id: string) => {
     try {
@@ -56,94 +59,88 @@ function BookingsPage() {
     }
   };
 
+  const row = (b: Booking, withDate: boolean) => (
+    <li key={b.id} className="pop-in flex items-center justify-between gap-3 py-4">
+      <div>
+        <div className="score text-2xl">
+          {b.start_time.slice(0, 5)}
+          <span className="text-muted-foreground">–{b.end_time.slice(0, 5)}</span>
+        </div>
+        <div className="mt-1.5 text-sm text-muted-foreground">
+          {withDate && `${formatDay(b.date)}, `}
+          {b.type === "individual" ? "індивідуальне" : "групове"}
+          {b.status !== "scheduled" && `, ${labels[b.status].toLowerCase()}`}
+        </div>
+      </div>
+      {b.status === "scheduled" && b.date >= today && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="secondary" size="sm">
+              Скасувати
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Скасувати тренування?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {formatDay(b.date)} о {b.start_time.slice(0, 5)}. Цей час звільниться для інших
+                клієнтів.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Залишити</AlertDialogCancel>
+              <AlertDialogAction onClick={() => cancel(b.id)}>Скасувати запис</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </li>
+  );
+
   return (
     <AppShell
       nav={clientNav}
-      title="Мої записи"
+      title="Календар"
       action={
-        <Button size="sm" asChild>
-          <Link to="/dashboard/book">+ Новий запис</Link>
+        <Button className="hidden sm:inline-flex" asChild>
+          <Link to="/dashboard/book">Записатись</Link>
         </Button>
       }
     >
       {bookings.isLoading ? (
-        <div className="surface h-48 animate-pulse" />
-      ) : mine.length === 0 ? (
-        <EmptyState
-          title="Записів ще немає"
-          description="Оберіть вільний час у календарі тренера."
-          action={
-            <Button asChild>
-              <Link to="/dashboard/book">Забронювати</Link>
-            </Button>
-          }
-        />
+        <div className="surface h-96 animate-pulse" />
       ) : (
-        <div className="space-y-6">
-          <section>
-            <h2 className="text-sm font-medium">Найближчі</h2>
-            {upcoming.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">Немає запланованих занять.</p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {upcoming.map((b) => (
-                  <li
-                    key={b.id}
-                    className="surface flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <div className="text-base">
-                        {b.date} · {b.start_time.slice(0, 5)}–{b.end_time.slice(0, 5)}
-                      </div>
-                      <Badge variant="secondary" className="mt-1.5">
-                        {b.type === "individual" ? "Індивідуальне" : "Групове"}
-                      </Badge>
-                    </div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="secondary" size="sm">
-                          Скасувати
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Скасувати тренування?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Час {b.date} о {b.start_time.slice(0, 5)} звільниться для інших клієнтів.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Залишити</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => cancel(b.id)}>Скасувати запис</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                  </li>
-                ))}
-              </ul>
-            )}
+        <div className="grid items-start gap-4 lg:grid-cols-[3fr_2fr] lg:gap-5">
+          <section className="surface p-4 sm:p-6">
+            <MonthCalendar marks={mine} selected={day} onSelect={setDay} />
           </section>
-
-          <section>
-            <h2 className="text-sm font-medium">Історія</h2>
-            {past.length === 0 ? (
-              <p className="mt-3 text-sm text-muted-foreground">Історія поки порожня.</p>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {past.map((b) => (
-                  <li
-                    key={b.id}
-                    className="flex items-center justify-between rounded-lg bg-secondary/50 px-4 py-3 text-sm"
-                  >
-                    <span>
-                      {b.date} · {b.start_time.slice(0, 5)}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{labels[b.status]}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <div className="space-y-4 lg:space-y-5">
+            <section className="surface p-4 sm:p-6">
+              <h2 className="text-lg font-bold">{formatDay(day)}</h2>
+              {chosen.length ? (
+                <ul key={day} className="divide-y divide-border">
+                  {chosen.map((b) => row(b, false))}
+                </ul>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Цього дня занять немає.</p>
+              )}
+              {day >= today && (
+                <Button className="mt-4 w-full" size="lg" asChild>
+                  <Link to="/dashboard/book" search={{ date: day }}>
+                    Записатись на цей день
+                  </Link>
+                </Button>
+              )}
+            </section>
+            <section className="surface p-4 sm:p-6">
+              <h2 className="text-lg font-bold">Найближчі</h2>
+              {upcoming.length ? (
+                <ul className="divide-y divide-border">{upcoming.map((b) => row(b, true))}</ul>
+              ) : (
+                <p className="mt-2 text-muted-foreground">Запланованих занять немає.</p>
+              )}
+            </section>
+          </div>
         </div>
       )}
     </AppShell>

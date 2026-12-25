@@ -1,39 +1,23 @@
 import {
   BarChart3,
+  CalendarCheck,
   CalendarDays,
   Dumbbell,
-  LayoutDashboard,
+  House,
   LineChart,
-  PlusCircle,
+  Plus,
   Settings,
-  Sparkles,
   User,
   Users,
 } from "lucide-react";
 import type { NavItem } from "@/components/app/AppShell";
 
+/** The first four go to the phone's bottom bar, the rest sit under "Ще". */
 export const trainerNav: NavItem[] = [
-  { to: "/trainer", label: "Огляд", icon: LayoutDashboard, hint: "Сьогодні та головні цифри" },
-  {
-    to: "/trainer/exercises",
-    label: "Створити вправу",
-    icon: Sparkles,
-    hint: "Бібліотека ваших вправ",
-  },
-  {
-    to: "/trainer/workouts/create",
-    label: "Створити тренування",
-    icon: PlusCircle,
-    hint: "Збирайте програму з вправ",
-  },
-  { to: "/trainer/workouts", label: "Тренування", icon: Dumbbell, hint: "Усі збережені програми" },
-  {
-    to: "/trainer/schedule",
-    label: "Розклад",
-    icon: CalendarDays,
-    hint: "Записи на день, тиждень, місяць",
-  },
-  { to: "/trainer/clients", label: "Клієнти", icon: Users, hint: "Акаунти та додані вручну" },
+  { to: "/trainer", label: "Сьогодні", icon: CalendarCheck, hint: "Заняття на сьогодні" },
+  { to: "/trainer/schedule", label: "Розклад", icon: CalendarDays, hint: "Календар усіх записів" },
+  { to: "/trainer/clients", label: "Клієнти", icon: Users, hint: "Акаунти, анкети, додані вручну" },
+  { to: "/trainer/workouts", label: "Програми", icon: Dumbbell, hint: "Тренування та вправи" },
   { to: "/trainer/analytics", label: "Аналітика", icon: BarChart3, hint: "Прогрес і результати" },
   {
     to: "/trainer/settings",
@@ -44,9 +28,20 @@ export const trainerNav: NavItem[] = [
 ];
 
 export const clientNav: NavItem[] = [
-  { to: "/dashboard", label: "Огляд", icon: LayoutDashboard, hint: "Сьогодні та головні цифри" },
-  { to: "/dashboard/book", label: "Забронювати", icon: CalendarDays, hint: "Забронювати тренування" },
-  { to: "/dashboard/bookings", label: "Записи", icon: Dumbbell, hint: "Найближчі записи та історія" },
+  { to: "/dashboard", label: "Головна", icon: House, hint: "Сьогодні та головні цифри" },
+  {
+    to: "/dashboard/bookings",
+    label: "Календар",
+    icon: CalendarDays,
+    hint: "Найближчі записи та історія",
+  },
+  {
+    to: "/dashboard/book",
+    label: "Записатись",
+    icon: Plus,
+    hint: "Формат, день і час",
+    primary: true,
+  },
   { to: "/dashboard/progress", label: "Прогрес", icon: LineChart, hint: "Прогрес і результати" },
-  { to: "/dashboard/profile", label: "Профіль", icon: User, hint: "Профіль, Telegram" },
+  { to: "/dashboard/profile", label: "Профіль", icon: User, hint: "Дані, анкета, Telegram" },
 ];
