@@ -29,7 +29,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
     to: 0.09,
     content: (
       <>
-        <h1 className="text-display text-[clamp(3.9rem,min(18.5vw,17svh),9.5rem)]">
+        <h1 className="text-display text-[clamp(2.5rem,min(12.5vw,12svh),5.75rem)]">
           <span className="slam">Бокс.</span>
           <span className="slam" style={{ animationDelay: "0.22s" }}>
             Дисципліна.
@@ -56,7 +56,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
     to: 0.28,
     content: (
       <>
-        <h2 className="text-display text-[clamp(3.5rem,min(15vw,16svh),8.5rem)]">
+        <h2 className="text-display text-[clamp(2.4rem,min(11.5vw,11svh),5.25rem)]">
           Арсен
           <br />
           Дмитрук
@@ -72,7 +72,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
     to: 0.49,
     content: (
       <>
-        <h2 className="text-display text-[clamp(3.5rem,min(15vw,16svh),8.5rem)]">
+        <h2 className="text-display text-[clamp(2.4rem,min(11.5vw,11svh),5.25rem)]">
           Один
           <br />
           на один
@@ -80,7 +80,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
         <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/85 sm:text-lg">
           Персональна програма, робота над технікою та контроль прогресу. Уся увага тренера твоя.
         </p>
-        <p className="score mt-5 text-5xl text-primary">
+        <p className="score mt-5 text-3xl text-primary">
           450 ₴{" "}
           <span className="font-sans text-base font-medium text-foreground/70">/ заняття</span>
         </p>
@@ -92,7 +92,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
     to: 0.78,
     content: (
       <>
-        <h2 className="text-display text-[clamp(3.5rem,min(15vw,16svh),8.5rem)]">
+        <h2 className="text-display text-[clamp(2.4rem,min(11.5vw,11svh),5.25rem)]">
           Працює
           <br />
           весь зал
@@ -100,7 +100,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
         <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground/85 sm:text-lg">
           Група від 4 осіб: розминка, школа боксу, кросфіт, мішки та робота в парах.
         </p>
-        <p className="score mt-5 text-5xl text-primary">
+        <p className="score mt-5 text-3xl text-primary">
           350 ₴{" "}
           <span className="font-sans text-base font-medium text-foreground/70">/ заняття</span>
         </p>
@@ -112,7 +112,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
     to: 2,
     content: (
       <>
-        <h2 className="text-display text-[clamp(3.5rem,min(15vw,16svh),8.5rem)]">
+        <h2 className="text-display text-[clamp(2.4rem,min(11.5vw,11svh),5.25rem)]">
           Твоя рука
           <br />
           <span className="text-primary">вгорі</span>
@@ -121,7 +121,7 @@ const captions: { from: number; to: number; content: ReactNode }[] = [
           {heroStats.map((stat) => (
             <div key={stat.label} className="flex flex-col-reverse">
               <dt className="mt-1 text-xs text-foreground/70 sm:text-sm">{stat.label}</dt>
-              <dd className="score text-5xl sm:text-6xl">
+              <dd className="score text-3xl sm:text-4xl">
                 <PunchCounter target={stat.target} suffix={stat.suffix} />
               </dd>
             </div>
@@ -209,7 +209,7 @@ export function RingFilm() {
       try {
         const [{ createFilm }] = await Promise.all([
           import("@/components/film/scene"),
-          document.fonts.load('900 100px "Sofia Sans XC"', "IRON"),
+          document.fonts.load("700 100px Sora", "IRON"),
         ]);
         if (stopped) return;
         film = createFilm(surface, window.innerWidth < 768);

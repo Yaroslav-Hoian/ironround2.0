@@ -153,7 +153,7 @@ function AuthPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-background/10" />
         <div className="absolute inset-y-0 right-0 w-40 bg-gradient-to-l from-background to-transparent" />
         <div className="absolute inset-x-0 bottom-0 pb-8">
-          <p className="text-display max-w-xl px-10 text-7xl xl:text-8xl">
+          <p className="text-display max-w-xl px-10 text-5xl xl:text-6xl">
             Твоя сила починається з першого удару
           </p>
           <RopeDivider />
@@ -172,7 +172,7 @@ function AuthPage() {
 
           <div className="flex items-end justify-between">
             <div className="pb-6">
-              <div className="logo text-5xl">
+              <div className="logo text-2xl">
                 Iron<span className="text-primary">Round</span>
               </div>
               <p className="mt-3 text-sm text-muted-foreground">

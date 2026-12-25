@@ -136,7 +136,7 @@ function BookPage() {
                     : "border-border bg-card hover:border-primary/60",
                 )}
               >
-                <span className="text-display text-4xl">{f.label}</span>
+                <span className="text-display text-2xl">{f.label}</span>
                 <span className="font-bold">{f.price}</span>
               </button>
             ))}
@@ -167,7 +167,7 @@ function BookPage() {
                   <span className="block text-xs">
                     {i === 0 ? "сьогодні" : d.toLocaleDateString("uk-UA", { weekday: "short" })}
                   </span>
-                  <span className="score my-1.5 block text-4xl">{d.getDate()}</span>
+                  <span className="score my-1.5 block text-2xl">{d.getDate()}</span>
                   <span className="block text-xs">
                     {d.toLocaleDateString("uk-UA", { month: "short" })}
                   </span>
@@ -196,7 +196,7 @@ function BookPage() {
                     onClick={() => setSlot(s)}
                     style={{ animationDelay: `${i * 50}ms` }}
                     className={cn(
-                      "score pop-in h-16 cursor-pointer rounded-lg border text-3xl transition-colors disabled:cursor-not-allowed",
+                      "score pop-in h-16 cursor-pointer rounded-lg border text-xl transition-colors disabled:cursor-not-allowed",
                       busy &&
                         "border-transparent bg-secondary/40 text-muted-foreground line-through",
                       !busy && active && "border-primary bg-primary text-primary-foreground",
@@ -255,7 +255,7 @@ const formats: { value: WorkoutType; label: string; price: string }[] = [
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="text-display mb-4 flex items-baseline gap-3 text-4xl">
+      <h2 className="text-display mb-4 flex items-baseline gap-3 text-2xl">
         <span className="text-primary">{n}</span> {title}
       </h2>
       {children}
@@ -276,7 +276,7 @@ function LevelPicker({
     <div>
       <div className="flex items-end justify-between">
         <span className="text-sm font-medium">{label}</span>
-        <span className="score text-4xl text-primary">{value}</span>
+        <span className="score text-2xl text-primary">{value}</span>
       </div>
       <Slider
         className="mt-3 py-2"

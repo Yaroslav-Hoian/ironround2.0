@@ -53,14 +53,14 @@ export function DailyFact() {
       <GloveIcon className="absolute -right-8 -bottom-10 size-52 -rotate-12 opacity-12" />
       {opened ? (
         <div key="open" className="card-flip relative">
-          <h2 className="text-display text-3xl sm:text-4xl">{fact.title}</h2>
+          <h2 className="text-display text-xl sm:text-2xl">{fact.title}</h2>
           <p className="mt-4 max-w-prose text-base leading-relaxed font-semibold sm:text-lg">
             {fact.text}
           </p>
         </div>
       ) : (
         <div className="relative">
-          <h2 className="text-display text-5xl sm:text-6xl">Факт дня з рингу</h2>
+          <h2 className="text-display text-3xl sm:text-4xl">Факт дня з рингу</h2>
           <p className="mt-3 max-w-xs font-medium">
             Щодня нова історія: бій, чемпіон або секрет із залу.
           </p>

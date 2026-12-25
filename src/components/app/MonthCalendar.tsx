@@ -53,7 +53,7 @@ export function MonthCalendar({
   return (
     <div>
       <div className="flex items-center justify-between">
-        <h2 className="text-display text-4xl" aria-live="polite">
+        <h2 className="text-display text-2xl" aria-live="polite">
           {name} <span className="text-muted-foreground">{month.getFullYear()}</span>
         </h2>
         <div className="flex gap-1">

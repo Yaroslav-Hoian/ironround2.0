@@ -11,7 +11,7 @@ import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-import displayFont from "@/assets/fonts/sofia-xc-cyrillic.woff2?url";
+import displayFont from "@/assets/fonts/sora-700.woff2?url";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -19,7 +19,7 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-display text-[10rem] text-primary">404</h1>
+        <h1 className="text-display text-[7rem] text-primary">404</h1>
         <h2 className="mt-4 text-xl font-semibold text-foreground">Сторінку не знайдено</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Такої сторінки не існує або її було перенесено.

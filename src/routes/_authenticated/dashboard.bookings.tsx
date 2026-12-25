@@ -62,7 +62,7 @@ function BookingsPage() {
   const row = (b: Booking, withDate: boolean) => (
     <li key={b.id} className="pop-in flex items-center justify-between gap-3 py-4">
       <div>
-        <div className="score text-4xl">
+        <div className="score text-2xl">
           {b.start_time.slice(0, 5)}
           <span className="text-muted-foreground">–{b.end_time.slice(0, 5)}</span>
         </div>

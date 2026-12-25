@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/accordion";
 import { WhatsAppIcon } from "@/components/icons/WhatsAppIcon";
 import { PunchCounter } from "@/components/site/PunchCounter";
+import { StepTrack } from "@/components/site/StepTrack";
 import { Reveal } from "@/components/site/Reveal";
 import { Tilt } from "@/components/site/Tilt";
 import { cn } from "@/lib/utils";
@@ -29,7 +30,7 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=вул.+Й.+С�
 
 function SectionTitle({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <h2 className={cn("text-display text-[clamp(3.25rem,10vw,7rem)]", className)}>{children}</h2>
+    <h2 className={cn("text-display text-[clamp(2.1rem,6vw,4.25rem)]", className)}>{children}</h2>
   );
 }
 
@@ -50,7 +51,7 @@ export function AboutSection() {
               className="scroll-zoom-img aspect-[4/5] w-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-background to-transparent px-6 pt-24 pb-6">
-              <div className="score text-7xl">
+              <div className="score text-5xl">
                 <PunchCounter target={1000} suffix="+" />
               </div>
               <div className="mt-1 text-sm text-foreground/80">проведених тренувань</div>
@@ -129,9 +130,7 @@ export function ServicesSection() {
                     className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-700 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/70 via-45% to-transparent" />
-                  <h3 className="text-display text-[clamp(2.5rem,12.5vw,4.5rem)]">
-                    {ticket.title}
-                  </h3>
+                  <h3 className="text-display text-[clamp(1.75rem,9vw,3rem)]">{ticket.title}</h3>
                   <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2 text-sm text-foreground/85 sm:text-base">
                     {ticket.points.map((point) => (
                       <li key={point}>{point}</li>
@@ -139,7 +138,7 @@ export function ServicesSection() {
                   </ul>
                   <div className="mt-7 flex flex-wrap items-end justify-between gap-4 border-t border-foreground/20 pt-5">
                     <div>
-                      <span className="score text-6xl text-primary">{ticket.price}</span>
+                      <span className="score text-4xl text-primary">{ticket.price}</span>
                       <span className="ml-2 text-sm text-foreground/75">/ заняття</span>
                     </div>
                     <Button size="lg" asChild>
@@ -157,7 +156,7 @@ export function ServicesSection() {
         <Reveal className="mt-5">
           <div className="flex flex-col gap-5 rounded-xl border border-border p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
             <div>
-              <h3 className="text-display text-4xl">Онлайн — скоро</h3>
+              <h3 className="text-display text-2xl">Онлайн — скоро</h3>
               <p className="mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
                 Відеозв'язок, програма для дому та розбір техніки за відео. Формат у розробці.
               </p>
@@ -190,24 +189,7 @@ export function ProcessSection() {
         <Reveal className="lg:sticky lg:top-32 lg:self-start">
           <SectionTitle>Чотири кроки до першого тренування</SectionTitle>
         </Reveal>
-        <ol className="relative pl-20 sm:pl-28">
-          <span aria-hidden className="absolute top-2 bottom-2 left-6 w-1 bg-secondary sm:left-9" />
-          <span
-            aria-hidden
-            className="draw-line absolute top-2 bottom-2 left-6 w-1 bg-primary sm:left-9"
-          />
-          {steps.map((step, i) => (
-            <li key={step.title} className="relative py-8 first:pt-0 last:pb-0 md:py-12">
-              <Reveal>
-                <span className="score absolute top-1/2 -left-20 flex size-13 -translate-y-1/2 items-center justify-center rounded-md bg-background text-4xl text-primary ring-4 ring-primary sm:-left-28 sm:size-19 sm:text-6xl">
-                  {i + 1}
-                </span>
-                <h3 className="text-display text-4xl sm:text-5xl">{step.title}</h3>
-                <p className="mt-3 text-muted-foreground sm:text-lg">{step.text}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
+        <StepTrack steps={steps} />
       </div>
     </section>
   );
@@ -405,7 +387,7 @@ export function ContactSection() {
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/70 to-background" />
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <Reveal>
-          <h2 className="text-display text-[clamp(4rem,15vw,11rem)]">Готовий почати?</h2>
+          <h2 className="text-display text-[clamp(2.5rem,8.5vw,6.25rem)]">Готовий почати?</h2>
           <p className="mt-6 max-w-xl text-lg text-foreground/85">
             Перше тренування — це діагностика рівня та побудова плану. Обирай зручний час просто
             зараз.
@@ -427,7 +409,7 @@ export function ContactSection() {
             >
               <MapPin className="size-8" />
               <span>
-                <span className="text-display block text-4xl sm:text-5xl">вул. Й. Сліпого 4Б</span>
+                <span className="text-display block text-2xl sm:text-3xl">вул. Й. Сліпого 4Б</span>
                 <span className="mt-3 block font-medium">
                   Коломия, фітнес-центр «Кляштор», 3 поверх
                 </span>

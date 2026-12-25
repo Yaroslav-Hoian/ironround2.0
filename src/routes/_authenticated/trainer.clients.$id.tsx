@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Phone } from "lucide-react";
 import { AppShell, EmptyState, StatStrip } from "@/components/app/AppShell";
 import { Panel, RisingBars } from "@/components/app/motion";
+import { QuestionnaireView } from "@/components/app/QuestionnaireView";
 import { trainerNav } from "@/components/app/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useBookings, useClients, useSessions } from "@/hooks/useData";
+import { useQuestionnaires } from "@/hooks/useQuestionnaire";
 import { removeClientFromTrainer } from "@/services/api";
 import { formatDay } from "@/lib/date";
 import { formatPhone, telHref } from "@/lib/phone";
@@ -37,6 +39,7 @@ function ClientPage() {
   const clients = useClients();
   const bookings = useBookings();
   const sessions = useSessions();
+  const questionnaires = useQuestionnaires();
 
   const client = clients.data?.find((c) => c.id === id);
   const list = (bookings.data ?? [])
@@ -112,6 +115,9 @@ function ClientPage() {
               : "Нових занять не заплановано"}
           </span>
         </div>
+        {questionnaires.isSuccess && (
+          <QuestionnaireView data={questionnaires.data.find((row) => row.client_id === id)} />
+        )}
         <StatStrip
           stats={[
             { label: "проведено", value: completed.length },

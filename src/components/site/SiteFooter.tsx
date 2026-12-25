@@ -8,7 +8,7 @@ export function SiteFooter() {
     <footer className="border-t border-border bg-card/40">
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 md:grid-cols-4 lg:px-8">
         <div className="md:col-span-1">
-          <div className="logo text-2xl">
+          <div className="logo text-lg">
             Iron<span className="text-primary">Round</span>
           </div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">

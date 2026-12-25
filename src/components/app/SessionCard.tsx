@@ -1,6 +1,16 @@
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Ellipsis, Phone, Play, RotateCcw, UserX, X } from "lucide-react";
+import {
+  Check,
+  ClipboardList,
+  Ellipsis,
+  Phone,
+  Play,
+  RotateCcw,
+  TriangleAlert,
+  UserX,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useClients, useManagedClients, useWorkouts } from "@/hooks/useData";
+import { useQuestionnaires } from "@/hooks/useQuestionnaire";
+import { healthWarning } from "@/lib/questionnaire";
 import { telHref } from "@/lib/phone";
 import type { Booking, BookingStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -33,6 +45,7 @@ export function SessionCard({ booking: b, delay = 0 }: { booking: Booking; delay
   const clients = useClients();
   const managed = useManagedClients(userId ?? undefined);
   const workouts = useWorkouts();
+  const questionnaires = useQuestionnaires();
   const queryClient = useQueryClient();
 
   const person = b.managed_client_id
@@ -40,6 +53,9 @@ export function SessionCard({ booking: b, delay = 0 }: { booking: Booking; delay
     : clients.data?.find((c) => c.id === b.client_id);
   const phone = b.client_phone || person?.phone || "";
   const workout = workouts.data?.find((w) => w.id === b.workout_id);
+  const warning = healthWarning(
+    questionnaires.data?.find((row) => row.client_id === b.client_id)?.answers,
+  );
   const planned = b.status === "scheduled";
 
   const run = async (work: () => Promise<void>, done: string) => {
@@ -59,7 +75,7 @@ export function SessionCard({ booking: b, delay = 0 }: { booking: Booking; delay
       className="pop-in grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-3 py-4 sm:gap-x-6"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <div className={cn("score text-4xl sm:text-5xl", !planned && "text-muted-foreground")}>
+      <div className={cn("score text-2xl sm:text-3xl", !planned && "text-muted-foreground")}>
         {b.start_time.slice(0, 5)}
       </div>
       <div className="min-w-0">
@@ -71,6 +87,11 @@ export function SessionCard({ booking: b, delay = 0 }: { booking: Booking; delay
             `, бокс ${b.boxing_level ?? "?"}/10, форма ${b.fitness_level ?? "?"}/10`}
         </div>
         {b.comment && <div className="mt-0.5 text-sm">{b.comment}</div>}
+        {planned && warning && (
+          <div className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-warning">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" /> {warning}
+          </div>
+        )}
         {!planned && (
           <div
             className={cn(
@@ -94,6 +115,13 @@ export function SessionCard({ booking: b, delay = 0 }: { booking: Booking; delay
               <a href={telHref(phone)}>
                 <Phone /> {phone}
               </a>
+            </DropdownMenuItem>
+          )}
+          {b.client_id && (
+            <DropdownMenuItem className="h-10" asChild>
+              <Link to="/trainer/clients/$id" params={{ id: b.client_id }}>
+                <ClipboardList /> Анкета й історія
+              </Link>
             </DropdownMenuItem>
           )}
           {planned ? (

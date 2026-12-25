@@ -1,13 +1,14 @@
 import { useSyncExternalStore } from "react";
 
 /** Warm-up games on the landing page. Results live only in this browser (localStorage). */
-export type QuestId = "bag" | "reaction" | "combo" | "quiz";
+export type QuestId = "bag" | "reaction" | "combo" | "targets" | "slip" | "memory" | "quiz";
+type ScoredGame = Exclude<QuestId, "quiz">;
 
-const ids: QuestId[] = ["bag", "reaction", "combo", "quiz"];
+const ids: QuestId[] = ["bag", "reaction", "combo", "targets", "slip", "memory", "quiz"];
 
 interface QuestState {
   done: QuestId[];
-  best: { bag?: number; reaction?: number; combo?: number };
+  best: Partial<Record<ScoredGame, number>>;
   sound: boolean;
 }
 
@@ -63,7 +64,7 @@ export function completeQuest(id: QuestId) {
   update({ ...current, done: [...current.done, id] });
 }
 
-export function saveBest(game: "bag" | "reaction" | "combo", value: number) {
+export function saveBest(game: ScoredGame, value: number) {
   const current = getQuests();
   const previous = current.best[game];
   const better =

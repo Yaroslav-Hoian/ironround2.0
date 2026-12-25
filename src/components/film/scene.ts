@@ -76,7 +76,7 @@ function paintLogo(width: number, height: number, draw: (c: CanvasRenderingConte
 }
 
 function wordmark(c: CanvasRenderingContext2D, x: number, y: number, size: number, iron: string) {
-  c.font = `900 ${size}px "Sofia Sans XC", "Arial Narrow", sans-serif`;
+  c.font = `700 ${Math.round(size * 0.64)}px Sora, sans-serif`;
   c.textBaseline = "middle";
   c.textAlign = "left";
   const a = "IRON";

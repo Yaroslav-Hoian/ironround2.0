@@ -42,7 +42,7 @@ export function SiteHeader() {
     <header className="fixed inset-x-0 top-0 z-50 bg-gradient-to-b from-background/95 to-background/60 backdrop-blur-md">
       <RoundProgress />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 md:h-18 lg:px-8">
-        <Link to="/" hash="home" className="logo text-2xl md:text-3xl">
+        <Link to="/" hash="home" className="logo text-lg md:text-xl">
           Iron<span className="text-primary">Round</span>
         </Link>
 
@@ -107,7 +107,7 @@ export function SiteHeader() {
                 onClick={() => setOpen(false)}
                 style={{ animationDelay: `${i * 60}ms` }}
                 className={cn(
-                  "text-display pop-in border-b border-border py-5 text-5xl",
+                  "text-display pop-in border-b border-border py-5 text-3xl",
                   active === item.hash && "text-primary",
                 )}
               >

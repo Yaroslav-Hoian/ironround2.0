@@ -147,7 +147,7 @@ export function RingGauge({ percent, label }: { percent: number; label: string }
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <div className="score text-6xl">
+        <div className="score text-4xl">
           {seen ? <CountUp value={percent} /> : 0}
           <span className="text-3xl">%</span>
         </div>

@@ -81,7 +81,7 @@ export function LoginBag({ ref }: { ref: Ref<LoginBagHandle> }) {
           <rect x="38" y="40" width="12" height="122" rx="6" fill="#000" opacity=".3" />
           <rect x="72" y="46" width="4" height="110" rx="2" fill="#fff" opacity=".1" />
           <path d="M38 66h44v30H38z" fill="var(--color-primary)" />
-          <text x="60" y="87" textAnchor="middle" className="logo" fontSize="16" fill="#141416">
+          <text x="60" y="85" textAnchor="middle" className="logo" fontSize="11" fill="#141416">
             IRON
           </text>
           <path d="M38 142h44" stroke="var(--color-primary)" strokeWidth="2.5" />

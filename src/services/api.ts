@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type {
   Booking,
@@ -15,6 +16,7 @@ import type {
   WorkoutType,
 } from "@/lib/types";
 import { DEFAULT_BOOKING_SETTINGS } from "@/lib/bookingSchedule";
+import type { Answers, Questionnaire } from "@/lib/questionnaire";
 import { normalizePhone } from "@/lib/phone";
 import { generateId } from "@/lib/utils";
 
@@ -403,5 +405,25 @@ export async function addDayOff(trainerId: string, date: string, reason?: string
 
 export async function removeDayOff(id: string) {
   const { error } = await supabase.from("trainer_days_off").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/* ----------------------------- questionnaires ----------------------------- */
+
+// The table is newer than the generated database types.
+const questionnaires = () => (supabase as unknown as SupabaseClient).from("client_questionnaires");
+
+export async function listQuestionnaires(): Promise<Questionnaire[]> {
+  const { data, error } = await questionnaires().select("client_id, answers, updated_at");
+  if (error) throw error;
+  return (data ?? []) as Questionnaire[];
+}
+
+export async function saveQuestionnaire(clientId: string, answers: Answers) {
+  const { error } = await questionnaires().upsert({
+    client_id: clientId,
+    answers,
+    updated_at: new Date().toISOString(),
+  });
   if (error) throw error;
 }

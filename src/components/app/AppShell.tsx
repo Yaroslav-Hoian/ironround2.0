@@ -20,6 +20,8 @@ export interface NavItem {
   to: string;
   label: string;
   icon: LucideIcon;
+  /** Shown inside the open rectangle of the current page. */
+  hint: string;
   /** The main action: highlighted in the menu. */
   primary?: boolean;
 }
@@ -61,25 +63,32 @@ export function AppShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
-        <Link to="/" className="logo px-6 pt-6 pb-8 text-3xl">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+        <Link to="/" className="logo px-6 py-6 text-lg">
           Iron<span className="text-primary">Round</span>
         </Link>
-        <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3">
-          {nav.map((item) => (
+        <div className="px-6 pb-4 text-xs tracking-wide text-muted-foreground uppercase">
+          {isTrainer ? "Кабінет тренера" : "Кабінет клієнта"}
+        </div>
+        <nav className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-3 pb-3">
+          {nav.map((item, i) => (
             <Link
               key={item.to}
               to={item.to}
               activeOptions={{ exact: isExactPath(item.to) }}
-              className={cn(
-                "relative flex h-12 items-center gap-3 rounded-md px-4 text-[15px] font-semibold text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground",
-                "before:absolute before:inset-y-2 before:-left-3 before:w-1 before:origin-top before:scale-y-0 before:bg-primary before:transition-transform before:duration-300",
-                "data-[status=active]:bg-secondary data-[status=active]:text-foreground data-[status=active]:before:scale-y-100",
-                item.primary && "text-primary hover:text-primary",
-              )}
+              className="group relative flex min-h-12 shrink-0 grow-0 basis-12 flex-col overflow-hidden rounded-2xl bg-secondary/50 px-4 py-3 text-muted-foreground transition-[flex-grow,background-color,color] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)] not-data-[status=active]:hover:bg-secondary not-data-[status=active]:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none data-[status=active]:grow data-[status=active]:bg-primary data-[status=active]:text-primary-foreground"
             >
-              <item.icon className="size-5 shrink-0" />
-              {item.label}
+              <span className="flex items-center gap-3">
+                <span className="text-[11px] tabular-nums opacity-60">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="flex-1 truncate text-sm font-medium">{item.label}</span>
+                <item.icon className="size-4 shrink-0 transition-opacity duration-300 group-data-[status=active]:opacity-0" />
+              </span>
+              <span className="mt-auto flex items-end justify-between gap-3 pt-4 opacity-0 transition-opacity duration-300 group-data-[status=active]:opacity-100 group-data-[status=active]:delay-300">
+                <span className="max-w-[9rem] text-xs leading-snug opacity-80">{item.hint}</span>
+                <item.icon className="size-14 shrink-0 opacity-25" strokeWidth={1.25} />
+              </span>
             </Link>
           ))}
         </nav>
@@ -98,10 +107,10 @@ export function AppShell({
         </div>
       </aside>
 
-      <div className="lg:pl-60">
+      <div className="lg:pl-64">
         <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-20 lg:px-8">
-            <h1 className="text-display truncate py-1 text-3xl lg:text-4xl">{title}</h1>
+            <h1 className="text-display truncate py-1 text-xl lg:text-2xl">{title}</h1>
             <div className="flex shrink-0 items-center gap-2">
               {action}
               {nav.length <= 5 && (
@@ -211,7 +220,7 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
           style={{ animationDelay: `${i * 70}ms` }}
         >
           <dt className="mt-1.5 text-sm text-muted-foreground">{stat.label}</dt>
-          <dd className="score text-5xl sm:text-6xl">
+          <dd className="score text-3xl sm:text-4xl">
             <CountUp value={stat.value} />
             {stat.unit && (
               <span className="ml-1 font-sans text-base font-semibold text-muted-foreground">
@@ -236,7 +245,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("surface flex flex-col items-center px-6 py-14 text-center")}>
-      <h3 className="text-display text-4xl">{title}</h3>
+      <h3 className="text-display text-2xl">{title}</h3>
       <p className="mt-3 max-w-sm text-muted-foreground">{description}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>

@@ -23,6 +23,7 @@ import { Route as AuthenticatedDashboardBookRouteImport } from './routes/_authen
 import { Route as AuthenticatedDashboardBookingsRouteImport } from './routes/_authenticated/dashboard.bookings'
 import { Route as AuthenticatedDashboardProfileRouteImport } from './routes/_authenticated/dashboard.profile'
 import { Route as AuthenticatedDashboardProgressRouteImport } from './routes/_authenticated/dashboard.progress'
+import { Route as AuthenticatedDashboardQuestionnaireRouteImport } from './routes/_authenticated/dashboard.questionnaire'
 import { Route as AuthenticatedTrainerIndexRouteImport } from './routes/_authenticated/trainer.index'
 import { Route as AuthenticatedTrainerAnalyticsRouteImport } from './routes/_authenticated/trainer.analytics'
 import { Route as AuthenticatedTrainerExercisesRouteImport } from './routes/_authenticated/trainer.exercises'
@@ -111,6 +112,12 @@ const AuthenticatedDashboardProgressRoute =
     path: '/progress',
     getParentRoute: () => AuthenticatedDashboardRouteRoute,
   } as any)
+const AuthenticatedDashboardQuestionnaireRoute =
+  AuthenticatedDashboardQuestionnaireRouteImport.update({
+    id: '/questionnaire',
+    path: '/questionnaire',
+    getParentRoute: () => AuthenticatedDashboardRouteRoute,
+  } as any)
 const AuthenticatedTrainerIndexRoute =
   AuthenticatedTrainerIndexRouteImport.update({
     id: '/',
@@ -191,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/progress': typeof AuthenticatedDashboardProgressRoute
+  '/dashboard/questionnaire': typeof AuthenticatedDashboardQuestionnaireRoute
   '/trainer/analytics': typeof AuthenticatedTrainerAnalyticsRoute
   '/trainer/exercises': typeof AuthenticatedTrainerExercisesRoute
   '/trainer/schedule': typeof AuthenticatedTrainerScheduleRoute
@@ -215,6 +223,7 @@ export interface FileRoutesByTo {
   '/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/dashboard/progress': typeof AuthenticatedDashboardProgressRoute
+  '/dashboard/questionnaire': typeof AuthenticatedDashboardQuestionnaireRoute
   '/trainer/analytics': typeof AuthenticatedTrainerAnalyticsRoute
   '/trainer/exercises': typeof AuthenticatedTrainerExercisesRoute
   '/trainer/schedule': typeof AuthenticatedTrainerScheduleRoute
@@ -243,6 +252,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/bookings': typeof AuthenticatedDashboardBookingsRoute
   '/_authenticated/dashboard/profile': typeof AuthenticatedDashboardProfileRoute
   '/_authenticated/dashboard/progress': typeof AuthenticatedDashboardProgressRoute
+  '/_authenticated/dashboard/questionnaire': typeof AuthenticatedDashboardQuestionnaireRoute
   '/_authenticated/trainer/analytics': typeof AuthenticatedTrainerAnalyticsRoute
   '/_authenticated/trainer/exercises': typeof AuthenticatedTrainerExercisesRoute
   '/_authenticated/trainer/schedule': typeof AuthenticatedTrainerScheduleRoute
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/dashboard/bookings'
     | '/dashboard/profile'
     | '/dashboard/progress'
+    | '/dashboard/questionnaire'
     | '/trainer/analytics'
     | '/trainer/exercises'
     | '/trainer/schedule'
@@ -295,6 +306,7 @@ export interface FileRouteTypes {
     | '/dashboard/bookings'
     | '/dashboard/profile'
     | '/dashboard/progress'
+    | '/dashboard/questionnaire'
     | '/trainer/analytics'
     | '/trainer/exercises'
     | '/trainer/schedule'
@@ -322,6 +334,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/bookings'
     | '/_authenticated/dashboard/profile'
     | '/_authenticated/dashboard/progress'
+    | '/_authenticated/dashboard/questionnaire'
     | '/_authenticated/trainer/analytics'
     | '/_authenticated/trainer/exercises'
     | '/_authenticated/trainer/schedule'
@@ -446,6 +459,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardProgressRouteImport
       parentRoute: typeof AuthenticatedDashboardRouteRoute
     }
+    '/_authenticated/dashboard/questionnaire': {
+      id: '/_authenticated/dashboard/questionnaire'
+      path: '/questionnaire'
+      fullPath: '/dashboard/questionnaire'
+      preLoaderRoute: typeof AuthenticatedDashboardQuestionnaireRouteImport
+      parentRoute: typeof AuthenticatedDashboardRouteRoute
+    }
     '/_authenticated/trainer/': {
       id: '/_authenticated/trainer/'
       path: '/'
@@ -531,6 +551,7 @@ interface AuthenticatedDashboardRouteRouteChildren {
   AuthenticatedDashboardBookingsRoute: typeof AuthenticatedDashboardBookingsRoute
   AuthenticatedDashboardProfileRoute: typeof AuthenticatedDashboardProfileRoute
   AuthenticatedDashboardProgressRoute: typeof AuthenticatedDashboardProgressRoute
+  AuthenticatedDashboardQuestionnaireRoute: typeof AuthenticatedDashboardQuestionnaireRoute
   AuthenticatedDashboardIndexRoute: typeof AuthenticatedDashboardIndexRoute
 }
 
@@ -540,6 +561,8 @@ const AuthenticatedDashboardRouteRouteChildren: AuthenticatedDashboardRouteRoute
     AuthenticatedDashboardBookingsRoute: AuthenticatedDashboardBookingsRoute,
     AuthenticatedDashboardProfileRoute: AuthenticatedDashboardProfileRoute,
     AuthenticatedDashboardProgressRoute: AuthenticatedDashboardProgressRoute,
+    AuthenticatedDashboardQuestionnaireRoute:
+      AuthenticatedDashboardQuestionnaireRoute,
     AuthenticatedDashboardIndexRoute: AuthenticatedDashboardIndexRoute,
   }
 

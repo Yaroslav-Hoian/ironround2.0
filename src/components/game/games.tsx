@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { completeQuest, saveBest, useQuests } from "@/lib/quests";
+import { rememberQuiz } from "@/lib/questionnaire";
 import { playBell, playPunch } from "@/lib/sound";
 import { cn } from "@/lib/utils";
 
@@ -107,7 +108,7 @@ export function BagGame() {
               y="173"
               textAnchor="middle"
               className="logo"
-              fontSize="30"
+              fontSize="22"
               fill="var(--color-primary-foreground)"
             >
               IRON
@@ -145,7 +146,7 @@ export function BagGame() {
 function Score({ value, label, big }: { value: number; label: string; big?: boolean }) {
   return (
     <div>
-      <div className={cn("score", big ? "text-8xl text-primary sm:text-9xl" : "text-5xl")}>
+      <div className={cn("score", big ? "text-6xl text-primary sm:text-7xl" : "text-3xl")}>
         {value}
       </div>
       <div className="mt-2 text-sm text-muted-foreground">{label}</div>
@@ -223,7 +224,7 @@ export function ReactionGame() {
           phase === "early" && "bg-destructive/30",
         )}
       >
-        <span className="text-display text-7xl sm:text-9xl">{text[0]}</span>
+        <span className="text-display text-5xl sm:text-7xl">{text[0]}</span>
         <span className="mt-5 max-w-sm text-base opacity-80">{text[1]}</span>
       </button>
       <p className="mt-4 text-sm text-muted-foreground">
@@ -313,7 +314,7 @@ export function ComboGame() {
                 <span
                   key={i}
                   className={cn(
-                    "score text-7xl transition-colors sm:text-9xl",
+                    "score text-5xl transition-colors sm:text-7xl",
                     i < step
                       ? "text-primary"
                       : i === step
@@ -335,7 +336,7 @@ export function ComboGame() {
           </>
         ) : (
           <>
-            <div className="text-display text-6xl sm:text-7xl">
+            <div className="text-display text-4xl sm:text-5xl">
               {phase === "idle" ? "Тримаю лапи" : `Комбінацій: ${score}`}
             </div>
             <p className="mt-4 max-w-md text-muted-foreground">
@@ -363,7 +364,7 @@ export function ComboGame() {
             }}
             className="cursor-pointer touch-manipulation rounded-lg border border-border bg-card py-4 select-none hover:border-primary active:bg-primary active:text-primary-foreground disabled:cursor-default disabled:opacity-50 disabled:hover:border-border"
           >
-            <span className="score block text-4xl">{i + 1}</span>
+            <span className="score block text-2xl">{i + 1}</span>
             <span className="text-sm">{name}</span>
           </button>
         ))}
@@ -391,6 +392,8 @@ const questions = [
   { q: "Що важливіше?", a: ["Програма саме під мене", "Доступніша ціна"] },
 ];
 
+const prefersGroup = (answers: number[]) => answers.reduce((sum, a) => sum + a, 0) > 2;
+
 export function QuizGame() {
   const [answers, setAnswers] = useState<number[]>([]);
   const current = questions[answers.length];
@@ -400,6 +403,7 @@ export function QuizGame() {
     setAnswers(next);
     if (next.length === questions.length) {
       completeQuest("quiz");
+      rememberQuiz(next, prefersGroup(next));
       playBell();
     }
   };
@@ -410,7 +414,7 @@ export function QuizGame() {
         <div className="text-sm text-muted-foreground">
           Запитання {answers.length + 1} з {questions.length}
         </div>
-        <h3 className="text-display mt-3 text-5xl sm:text-7xl">{current.q}</h3>
+        <h3 className="text-display mt-3 text-3xl sm:text-5xl">{current.q}</h3>
         <div className="mt-8 grid gap-3 sm:grid-cols-2">
           {current.a.map((label, i) => (
             <button
@@ -427,11 +431,11 @@ export function QuizGame() {
     );
   }
 
-  const group = answers.reduce((sum, a) => sum + a, 0) > 2;
+  const group = prefersGroup(answers);
   return (
     <div className="min-h-80">
       <div className="text-sm text-muted-foreground">Тобі підійде</div>
-      <h3 className="text-display mt-3 text-5xl text-primary sm:text-7xl">
+      <h3 className="text-display mt-3 text-3xl text-primary sm:text-5xl">
         {group ? "Групове тренування" : "Індивідуальне тренування"}
       </h3>
       <p className="mt-5 max-w-lg text-muted-foreground">
@@ -439,10 +443,14 @@ export function QuizGame() {
           ? "Група від 4 осіб: школа боксу, кросфіт і робота в парах. 350 ₴ за заняття."
           : "Персональна програма, робота над технікою і контроль прогресу. 450 ₴ за заняття."}
       </p>
+      <p className="mt-3 max-w-lg font-semibold">
+        Твої відповіді з'являться в анкеті, щойно ввійдеш у кабінет. Тренер побачить їх і
+        підготується.
+      </p>
       <div className="mt-7 flex flex-wrap gap-3">
         <Button size="lg" asChild>
           <Link to="/auth" search={{ mode: "register" }}>
-            Забронювати
+            Перейти в кабінет
           </Link>
         </Button>
         <Button size="lg" variant="outline" onClick={() => setAnswers([])}>

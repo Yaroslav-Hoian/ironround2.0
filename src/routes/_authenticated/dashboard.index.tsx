@@ -1,13 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarDays } from "lucide-react";
+import { ArrowRight, CalendarDays, ClipboardList } from "lucide-react";
 import { AppShell, LoadingBlock, StatStrip } from "@/components/app/AppShell";
 import { DailyFact } from "@/components/app/DailyFact";
 import { Panel, RisingBars } from "@/components/app/motion";
 import { clientNav } from "@/components/app/navigation";
 import { Button } from "@/components/ui/button";
 import { useBookings, useSessions } from "@/hooks/useData";
+import { useMyQuestionnaire } from "@/hooks/useQuestionnaire";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { dayKey, daysUntil, formatDay } from "@/lib/date";
+import { isReady } from "@/lib/questionnaire";
 import { attendance, bookingsPerMonth, byTime, totalMinutes } from "@/lib/stats";
 
 export const Route = createFileRoute("/_authenticated/dashboard/")({
@@ -19,6 +21,7 @@ function ClientDashboard() {
   const { userId, profile } = useCurrentUser();
   const bookings = useBookings();
   const sessions = useSessions();
+  const form = useMyQuestionnaire(userId);
 
   const mine = (bookings.data ?? []).filter((b) => b.client_id === userId);
   const next = mine
@@ -41,7 +44,7 @@ function ClientDashboard() {
                     <h2 className="text-muted-foreground">
                       Наступне тренування {daysUntil(next.date)}
                     </h2>
-                    <p className="score pop-in mt-3 text-8xl text-primary sm:text-9xl">
+                    <p className="score pop-in mt-3 text-6xl text-primary sm:text-7xl">
                       {next.start_time.slice(0, 5)}
                     </p>
                     <p className="mt-3 text-lg font-semibold">
@@ -58,7 +61,7 @@ function ClientDashboard() {
               ) : (
                 <>
                   <div>
-                    <h2 className="text-display text-5xl sm:text-6xl">Ринг чекає</h2>
+                    <h2 className="text-display text-3xl sm:text-4xl">Ринг чекає</h2>
                     <p className="mt-3 max-w-xs text-muted-foreground">
                       Запланованих тренувань немає. Обери зручний день і час.
                     </p>
@@ -73,6 +76,24 @@ function ClientDashboard() {
             </section>
             <DailyFact />
           </div>
+
+          {form.isSuccess && !isReady(form.mine?.answers ?? {}) && (
+            <Link
+              to="/dashboard/questionnaire"
+              className="surface flex items-center gap-4 p-5 transition-colors hover:border-primary/60"
+            >
+              <ClipboardList className="size-7 shrink-0 text-primary" />
+              <span className="flex-1">
+                <span className="block text-lg font-bold">
+                  {form.mine ? "Доповни анкету" : "Заповни анкету"}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  Дві хвилини, і тренер підготує заняття саме під тебе.
+                </span>
+              </span>
+              <ArrowRight className="size-5 shrink-0" />
+            </Link>
+          )}
 
           <StatStrip
             stats={[
